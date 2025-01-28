@@ -38,14 +38,13 @@ public class ChatViewModel extends ViewModel {
         chatMessages.add(new MessageContent("system", activeCharacter.getSystemMessage()));
         chatMessages.add(new MessageContent("user", userMessage));
 
-        GptRequest request = new GptRequest("gpt-4o-mini", chatMessages, 100);
+        GptRequest request = new GptRequest("gpt-4o-mini", chatMessages, 300);
 
         chatGptApi.getResponse(request).enqueue(new Callback<GptResponse>() {
             @Override
             public void onResponse(Call<GptResponse> call, Response<GptResponse> response) {
                 if (response.isSuccessful() && response.body() != null) {
                     String botReply = response.body().getChoices().get(0).getMessage().getContent();
-                    botReply = botReply.length() > 100 ? botReply.substring(0, 100) : botReply;
                     currentMessages.add(new Message(activeCharacter.getAvatarUrl(), activeCharacter.getName(), botReply));
                     messages.setValue(currentMessages);
                 }
