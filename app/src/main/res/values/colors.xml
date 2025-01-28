@@ -1,5 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="black">#FF000000</color>
-    <color name="white">#FFFFFFFF</color>
+    <!-- Основные цвета -->
+    <color name="colorPrimary">#6A1B9A</color> <!-- Фиолетовый -->
+    <color name="colorPrimaryDark">#4A148C</color> <!-- Темно-фиолетовый -->
+    <color name="colorAccent">#FF4081</color> <!-- Розовый -->
+
+    <!-- Фоновые цвета -->
+    <color name="backgroundLight">#FFFFFF</color> <!-- Белый -->
+    <color name="backgroundDark">#121212</color> <!-- Темно-серый -->
+
+    <!-- Текст -->
+    <color name="textPrimaryLight">#212121</color> <!-- Черный -->
+    <color name="textSecondaryLight">#757575</color> <!-- Серый -->
+    <color name="textPrimaryDark">#E0E0E0</color> <!-- Белый -->
+    <color name="textSecondaryDark">#B0B0B0</color> <!-- Светло-серый -->
 </resources>

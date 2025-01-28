@@ -3,8 +3,10 @@ package com.amicus.redwallgprgame;
 import android.os.Bundle;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -14,6 +16,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.List;
 
 public class MainActivity extends AppCompatActivity {
@@ -27,6 +30,7 @@ public class MainActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
+        checkTimeAndShowDialog();
         viewModel = new ViewModelProvider(this).get(ChatViewModel.class);
         RecyclerView recyclerView = findViewById(R.id.recycler_view);
         adapter = new MessageAdapter(new ArrayList<>());
@@ -34,7 +38,6 @@ public class MainActivity extends AppCompatActivity {
         Button buttonSend = findViewById(R.id.button_send);
         recyclerView.setAdapter(adapter);
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
-
         viewModel.getMessages().observe(this, messages -> {
             adapter.updateMessages(messages); // Обновляем данные адаптера
             recyclerView.scrollToPosition(messages.size() - 1); // Прокручиваем к последнему сообщению
@@ -45,7 +48,57 @@ public class MainActivity extends AppCompatActivity {
             if (!userMessage.isEmpty()) {
                 viewModel.sendMessage(userMessage);
                 editTextMessage.setText("");
+            }else {
+                Toast.makeText(this, "Введите сообщение", Toast.LENGTH_LONG).show();
             }
         });
+    }
+    private void checkTimeAndShowDialog() {
+        Calendar calendar = Calendar.getInstance();
+        int hour = calendar.get(Calendar.HOUR_OF_DAY);
+        if (hour >=6 && hour <12) {
+            // Диалог на 7 утра
+            AlertDialog.Builder builder = new AlertDialog.Builder(this);
+            builder.setTitle("Доброе утро")
+                    .setMessage("С добрым утром, Светлая Долина!")
+                    .setCancelable(false) // Диалог нельзя свернуть
+                    .setPositiveButton("Начать день", (dialog, which) -> {
+                        // Закрываем диалог
+                        dialog.dismiss();
+                    })
+                    .show();
+        }
+        else if (hour >= 12 && hour <18) {
+            // Диалог на 7 утра
+            AlertDialog.Builder builder = new AlertDialog.Builder(this);
+            builder.setTitle("Добрый день")
+                    .setMessage("Тебя уже ждет Обреция и ее друзья на центральной площади")
+                    .setCancelable(false) // Диалог нельзя свернуть
+                    .setPositiveButton("Выйти из дома", (dialog, which) -> {
+                        // Закрываем диалог
+                        dialog.dismiss();
+                    })
+                    .show();
+        }
+        else if (hour >=18 && hour <=23) {
+            // Диалог на 2 часа ночи
+            AlertDialog.Builder builder = new AlertDialog.Builder(this);
+            builder.setTitle("Добрый вечер")
+                    .setMessage("Сегодня в главном здании Светлой Долины состоится пиршество.Не опаздывай")
+                    .setCancelable(false) // Диалог нельзя свернуть
+                    .setPositiveButton("Окей", (dialog, which) -> {
+                        dialog.dismiss();
+                    })
+                    .show();
+        }else {
+            AlertDialog.Builder builder = new AlertDialog.Builder(this);
+            builder.setTitle("Время сна")
+                    .setMessage("Светлая Долина уснула, тебе тоже пора отдохнуть")
+                    .setCancelable(false) // Диалог нельзя свернуть
+                    .setPositiveButton("Добрых снов", (dialog, which) -> {
+                        finish();
+                    })
+                    .show();
+        }
     }
 }

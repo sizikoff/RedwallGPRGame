@@ -4,39 +4,34 @@
     android:layout_height="wrap_content"
     android:padding="8dp">
 
-    <!-- Аватар персонажа -->
     <ImageView
         android:id="@+id/image_avatar"
         android:layout_width="100dp"
         android:layout_height="100dp"
         android:layout_marginEnd="8dp"
-        android:scaleType="centerCrop"
-        android:src="@drawable/ic_launcher_background" />
+        android:scaleType="centerCrop" />
 
-    <!-- Блок текста: Имя и сообщение -->
     <LinearLayout
         android:orientation="vertical"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1">
 
-        <!-- Имя персонажа -->
         <TextView
             android:id="@+id/text_name"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textSize="14sp"
             android:textStyle="bold"
-            android:textColor="@android:color/black"
+            android:textColor="?attr/colorOnBackground"
             android:text="Имя персонажа" />
 
-        <!-- Сообщение -->
         <TextView
             android:id="@+id/text_message"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textSize="16sp"
-            android:textColor="@android:color/darker_gray"
+            android:textColor="?attr/colorOnBackground"
             android:text="Текст сообщения" />
     </LinearLayout>
 </LinearLayout>
