@@ -3,15 +3,48 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <TextView
-        android:id="@+id/relationshipLevelText"
-        android:layout_width="wrap_content"
+    <!-- Уровень отношений и информация о пользователе -->
+    <LinearLayout
+        android:orientation="horizontal"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Уровень отношений: 0"
-        android:layout_margin="16dp"
-        android:textSize="16sp" />
+        android:padding="16dp"
+        android:gravity="center_vertical">
 
+        <TextView
+            android:id="@+id/relationshipLevelText"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Отношения: 0"
+            android:textSize="16sp" />
 
+        <!-- Пробел между уровнем отношений и данными пользователя -->
+        <Space
+            android:layout_width="16dp"
+            android:layout_height="wrap_content" />
+
+        <LinearLayout
+            android:orientation="vertical"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content">
+
+            <TextView
+                android:id="@+id/userNameTextView"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Имя: Не указано"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/userGenderTextView"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Пол: Не указан"
+                android:textSize="14sp" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- RecyclerView для сообщений -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/recycler_view"
         android:layout_width="match_parent"
@@ -19,6 +52,7 @@
         android:layout_weight="1"
         android:padding="8dp" />
 
+    <!-- Поле для ввода сообщения и кнопка отправки -->
     <LinearLayout
         android:orientation="horizontal"
         android:layout_width="match_parent"

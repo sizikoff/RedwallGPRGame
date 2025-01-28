@@ -18,7 +18,12 @@ public class ChatViewModel extends ViewModel {
     private ChatGptApi chatGptApi = ApiClient.create();
     private Character activeCharacter;
 
+    private String userName;
+
+    private String gender;
+
     private List<Message> messageHistory = new ArrayList<>();
+
     public ChatViewModel() {
 
         // Задаём случайного персонажа
@@ -37,6 +42,12 @@ public class ChatViewModel extends ViewModel {
         return messages;
     }
 
+    public void setUserName(String userName, String gender) {
+        this.userName = userName;
+        this.gender = gender;
+        updateActiveCharacter();
+    }
+
     public void sendMessage(String userMessage) {
         List<Message> currentMessages = new ArrayList<>(messages.getValue());
         currentMessages.add(new Message(R.drawable.ic_launcher_foreground, "You", userMessage));
@@ -45,7 +56,7 @@ public class ChatViewModel extends ViewModel {
         // Анализируем сообщение пользователя
         if (userMessage.contains("спасибо")) {
             updateRelationshipLevel(1);// Увеличиваем уровень за доброжелательность
-        }else if(userMessage.contains("милая")){
+        } else if (userMessage.contains("милая")) {
             updateRelationshipLevel(2);// Увеличиваем уровень за доброжелательность
 
         } else if (userMessage.contains("глупая") || userMessage.contains("отстань")) {
@@ -53,7 +64,7 @@ public class ChatViewModel extends ViewModel {
         }
 
         // Обновляем историю сообщений
-        messageHistory.add(new Message(activeCharacter.getAvatarUrl(), "user",userMessage ));
+        messageHistory.add(new Message(activeCharacter.getAvatarUrl(), "user", userMessage));
         if (messageHistory.size() > 3) {
             messageHistory.remove(0);
         }
@@ -61,7 +72,7 @@ public class ChatViewModel extends ViewModel {
         // Формируем запрос к ChatGPT
         List<MessageContent> chatMessages = new ArrayList<>();
         chatMessages.add(new MessageContent("system", activeCharacter.getSystemMessage()));
-       // chatMessages.add(new MessageContent("user", userMessage));
+        // chatMessages.add(new MessageContent("user", userMessage));
 
         for (Message message : messageHistory) {
             String role = message.getName().equals("You") ? "user" : "assistant";
@@ -112,6 +123,7 @@ public class ChatViewModel extends ViewModel {
         currentMessages.add(new Message(activeCharacter.getAvatarUrl(), activeCharacter.getName(), message));
         messages.setValue(currentMessages);
     }
+
     // Изменить уровень отношений с активным персонажем
     public void updateRelationshipLevel(int change) {
         if (activeCharacter != null) {
@@ -119,9 +131,18 @@ public class ChatViewModel extends ViewModel {
             Log.d("Relationship", "Уровень отношений с " + activeCharacter.getName() + ": " + activeCharacter.getRelationshipLevel());
         }
     }
+
     // Геттер для активного персонажа
     public Character getActiveCharacter() {
         return activeCharacter;
+    }
+
+
+    private void updateActiveCharacter() {
+        if (userName != null && !userName.isEmpty() && gender != null) {
+            // Выбираем персонажа с учетом имени пользователя
+            activeCharacter = CharacterRepository.getCharacterWithUserName(activeCharacter.getName(), userName, gender);
+        }
     }
 }
 

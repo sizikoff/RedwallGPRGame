@@ -18,6 +18,10 @@ public class Character {
         return name;
     }
 
+    public void setSystemMessage(String systemMessage) {
+        this.systemMessage = systemMessage;
+    }
+
     public int getAvatarUrl() {
         return avatarUrl;
     }

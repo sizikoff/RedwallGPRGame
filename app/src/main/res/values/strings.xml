@@ -1,3 +1,7 @@
 <resources>
     <string name="app_name">RedwallGPRGame</string>
+        <string-array name="gender_options">
+            <item>Мужского</item>
+            <item>Женского</item>
+        </string-array>
 </resources>

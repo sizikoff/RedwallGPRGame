@@ -77,4 +77,15 @@ public class CharacterRepository {
     public static List<Character> getAllCharacters() {
         return characters;
     }
+
+    // Метод для получения персонажа с учетом имени пользователя
+    public static Character getCharacterWithUserName(String characterName, String userName,String gender) {
+        Character character = getCharacter(characterName);
+        if (character != null) {
+            // Добавляем имя пользователя в системное сообщение
+            String updatedSystemMessage = character.getSystemMessage() + " Твоего собеседника зовут " + userName + "."+"И он "+ gender +" пола";
+            character.setSystemMessage(updatedSystemMessage); // Обновляем системное сообщение персонажа
+        }
+        return character;
+    }
 }

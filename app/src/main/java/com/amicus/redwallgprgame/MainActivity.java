@@ -1,5 +1,6 @@
 package com.amicus.redwallgprgame;
 
+import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.widget.Button;
 import android.widget.EditText;
@@ -30,6 +31,9 @@ public class MainActivity extends AppCompatActivity {
     private List<Message> messageHistory = new ArrayList<>();
     private static final int CONTEXT_LIMIT = 3; // Лимит сообщений для контекста
 
+    private TextView nameTextView;
+    private TextView genderTextView;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -40,8 +44,20 @@ public class MainActivity extends AppCompatActivity {
         adapter = new MessageAdapter(new ArrayList<>());
         editTextMessage = findViewById(R.id.edit_text_message);
         relationshipLevelText = findViewById(R.id.relationshipLevelText);
-
+        nameTextView = findViewById(R.id.userNameTextView);
+        genderTextView = findViewById(R.id.userGenderTextView);
         buttonSend = findViewById(R.id.button_send);
+
+        // Получаем сохраненные данные
+        SharedPreferences preferences = getSharedPreferences("user_data", MODE_PRIVATE);
+        String name = preferences.getString("name", "Неизвестный");
+        String gender = preferences.getString("gender", "Неизвестно");
+
+        // Отображаем имя и пол на экране
+        nameTextView.setText("Имя: " + name);
+        genderTextView.setText("Пол: " + gender);
+
+        viewModel.setUserName(name,gender);
         recyclerView.setAdapter(adapter);
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
         viewModel.getMessages().observe(this, messages -> {
@@ -49,7 +65,7 @@ public class MainActivity extends AppCompatActivity {
             recyclerView.scrollToPosition(messages.size() - 1); // Прокручиваем к последнему сообщению
         });
         viewModel.getMessages().observe(this, messages -> {
-            relationshipLevelText.setText("Уровень отношений: " + viewModel.getActiveCharacter().getRelationshipLevel());
+            relationshipLevelText.setText(viewModel.getActiveCharacter().getName()+" "+ viewModel.getActiveCharacter().getRelationshipLevel()+" очков");
         });
         buttonSend.setOnClickListener(v -> {
             String userMessage = editTextMessage.getText().toString();
