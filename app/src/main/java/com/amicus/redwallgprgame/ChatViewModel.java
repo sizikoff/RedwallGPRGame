@@ -1,5 +1,7 @@
 package com.amicus.redwallgprgame;
 
+import android.util.Log;
+
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
@@ -16,6 +18,7 @@ public class ChatViewModel extends ViewModel {
     private ChatGptApi chatGptApi = ApiClient.create();
     private Character activeCharacter;
 
+    private List<Message> messageHistory = new ArrayList<>();
     public ChatViewModel() {
         // Задаем активного персонажа
         activeCharacter = CharacterRepository.getCharacter("Поздняя Роза");
@@ -33,10 +36,21 @@ public class ChatViewModel extends ViewModel {
         currentMessages.add(new Message(R.drawable.ic_launcher_foreground, "You", userMessage));
         messages.setValue(currentMessages);
 
+        // Обновляем историю сообщений
+        messageHistory.add(new Message(activeCharacter.getAvatarUrl(), "user",userMessage ));
+        if (messageHistory.size() > 3) {
+            messageHistory.remove(0);
+        }
+
         // Формируем запрос к ChatGPT
         List<MessageContent> chatMessages = new ArrayList<>();
         chatMessages.add(new MessageContent("system", activeCharacter.getSystemMessage()));
-        chatMessages.add(new MessageContent("user", userMessage));
+       // chatMessages.add(new MessageContent("user", userMessage));
+
+        for (Message message : messageHistory) {
+            String role = message.getName().equals("You") ? "user" : "assistant";
+            chatMessages.add(new MessageContent(role, message.getMessage()));
+        }
 
         GptRequest request = new GptRequest("gpt-4o-mini", chatMessages, 300);
 
@@ -45,8 +59,20 @@ public class ChatViewModel extends ViewModel {
             public void onResponse(Call<GptResponse> call, Response<GptResponse> response) {
                 if (response.isSuccessful() && response.body() != null) {
                     String botReply = response.body().getChoices().get(0).getMessage().getContent();
+                    // Добавляем сообщение от Розы в текущие сообщения
                     currentMessages.add(new Message(activeCharacter.getAvatarUrl(), activeCharacter.getName(), botReply));
                     messages.setValue(currentMessages);
+                    // Обновляем историю сообщений
+                    messageHistory.add(new Message(activeCharacter.getAvatarUrl(), activeCharacter.getName(), botReply));
+                    // Удаляем старые сообщения, если их больше 3
+                    if (messageHistory.size() > 3) {
+                        messageHistory.remove(0);
+                    }
+                    // Логируем обновленную историю сообщений
+                    Log.d("MessageHistory", "Updated message history after bot reply:");
+                    for (Message message : messageHistory) {
+                        Log.d("MessageHistory", message.getName() + ": " + message.getMessage());
+                    }
                 }
             }
 

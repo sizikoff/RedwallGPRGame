@@ -14,10 +14,14 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import java.util.ArrayList;
+import java.util.List;
 
 public class MainActivity extends AppCompatActivity {
     private ChatViewModel viewModel;
     private MessageAdapter adapter;
+
+    private List<Message> messageHistory = new ArrayList<>();
+    private static final int CONTEXT_LIMIT = 3; // Лимит сообщений для контекста
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
