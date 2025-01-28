@@ -20,11 +20,17 @@ public class ChatViewModel extends ViewModel {
 
     private List<Message> messageHistory = new ArrayList<>();
     public ChatViewModel() {
-        // Задаем активного персонажа
-        activeCharacter = CharacterRepository.getCharacter("Поздняя Роза");
+
+        // Задаём случайного персонажа
+        activeCharacter = CharacterRepository.getRandomCharacter();
         if (activeCharacter != null) {
             addSystemMessage(activeCharacter.getSystemMessage());
         }
+        // Задаем активного персонажа
+//        activeCharacter = CharacterRepository.getCharacter("Поздняя Роза");
+//        if (activeCharacter != null) {
+//            addSystemMessage(activeCharacter.getSystemMessage());
+//        }
     }
 
     public LiveData<List<Message>> getMessages() {
@@ -88,5 +94,6 @@ public class ChatViewModel extends ViewModel {
         currentMessages.add(new Message(activeCharacter.getAvatarUrl(), activeCharacter.getName(), message));
         messages.setValue(currentMessages);
     }
+
 }
 
