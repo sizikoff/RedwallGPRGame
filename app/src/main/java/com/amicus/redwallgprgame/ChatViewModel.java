@@ -43,8 +43,11 @@ public class ChatViewModel extends ViewModel {
         messages.setValue(currentMessages);
 
         // Анализируем сообщение пользователя
-        if (userMessage.contains("спасибо") || userMessage.contains("милая")) {
-            updateRelationshipLevel(1); // Увеличиваем уровень за доброжелательность
+        if (userMessage.contains("спасибо")) {
+            updateRelationshipLevel(1);// Увеличиваем уровень за доброжелательность
+        }else if(userMessage.contains("милая")){
+            updateRelationshipLevel(2);// Увеличиваем уровень за доброжелательность
+
         } else if (userMessage.contains("глупая") || userMessage.contains("отстань")) {
             updateRelationshipLevel(-1); // Уменьшаем уровень за грубость
         }
