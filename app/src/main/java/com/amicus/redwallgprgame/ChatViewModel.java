@@ -42,6 +42,13 @@ public class ChatViewModel extends ViewModel {
         currentMessages.add(new Message(R.drawable.ic_launcher_foreground, "You", userMessage));
         messages.setValue(currentMessages);
 
+        // Анализируем сообщение пользователя
+        if (userMessage.contains("спасибо") || userMessage.contains("милая")) {
+            updateRelationshipLevel(1); // Увеличиваем уровень за доброжелательность
+        } else if (userMessage.contains("глупая") || userMessage.contains("отстань")) {
+            updateRelationshipLevel(-1); // Уменьшаем уровень за грубость
+        }
+
         // Обновляем историю сообщений
         messageHistory.add(new Message(activeCharacter.getAvatarUrl(), "user",userMessage ));
         if (messageHistory.size() > 3) {
@@ -68,6 +75,14 @@ public class ChatViewModel extends ViewModel {
                     // Добавляем сообщение от Розы в текущие сообщения
                     currentMessages.add(new Message(activeCharacter.getAvatarUrl(), activeCharacter.getName(), botReply));
                     messages.setValue(currentMessages);
+
+                    // Пример логики изменения уровня отношений
+//                    if (botReply.contains("спасибо")) {
+//                        updateRelationshipLevel(1); // Увеличиваем уровень за что-то позитивное
+//                    } else if (botReply.contains("отстань")) {
+//                        updateRelationshipLevel(-1); // Уменьшаем уровень за что-то негативное
+//                    }
+
                     // Обновляем историю сообщений
                     messageHistory.add(new Message(activeCharacter.getAvatarUrl(), activeCharacter.getName(), botReply));
                     // Удаляем старые сообщения, если их больше 3
@@ -94,6 +109,16 @@ public class ChatViewModel extends ViewModel {
         currentMessages.add(new Message(activeCharacter.getAvatarUrl(), activeCharacter.getName(), message));
         messages.setValue(currentMessages);
     }
-
+    // Изменить уровень отношений с активным персонажем
+    public void updateRelationshipLevel(int change) {
+        if (activeCharacter != null) {
+            activeCharacter.updateRelationshipLevel(change);
+            Log.d("Relationship", "Уровень отношений с " + activeCharacter.getName() + ": " + activeCharacter.getRelationshipLevel());
+        }
+    }
+    // Геттер для активного персонажа
+    public Character getActiveCharacter() {
+        return activeCharacter;
+    }
 }
 

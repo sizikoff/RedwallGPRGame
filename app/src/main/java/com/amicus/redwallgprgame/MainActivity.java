@@ -3,6 +3,7 @@ package com.amicus.redwallgprgame;
 import android.os.Bundle;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
@@ -22,7 +23,10 @@ import java.util.List;
 public class MainActivity extends AppCompatActivity {
     private ChatViewModel viewModel;
     private MessageAdapter adapter;
-
+    private TextView relationshipLevelText;
+    EditText editTextMessage;
+    Button buttonSend;
+    RecyclerView recyclerView;
     private List<Message> messageHistory = new ArrayList<>();
     private static final int CONTEXT_LIMIT = 3; // Лимит сообщений для контекста
 
@@ -32,17 +36,21 @@ public class MainActivity extends AppCompatActivity {
         setContentView(R.layout.activity_main);
         checkTimeAndShowDialog();
         viewModel = new ViewModelProvider(this).get(ChatViewModel.class);
-        RecyclerView recyclerView = findViewById(R.id.recycler_view);
+        recyclerView = findViewById(R.id.recycler_view);
         adapter = new MessageAdapter(new ArrayList<>());
-        EditText editTextMessage = findViewById(R.id.edit_text_message);
-        Button buttonSend = findViewById(R.id.button_send);
+        editTextMessage = findViewById(R.id.edit_text_message);
+        relationshipLevelText = findViewById(R.id.relationshipLevelText);
+
+        buttonSend = findViewById(R.id.button_send);
         recyclerView.setAdapter(adapter);
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
         viewModel.getMessages().observe(this, messages -> {
             adapter.updateMessages(messages); // Обновляем данные адаптера
             recyclerView.scrollToPosition(messages.size() - 1); // Прокручиваем к последнему сообщению
         });
-
+        viewModel.getMessages().observe(this, messages -> {
+            relationshipLevelText.setText("Уровень отношений: " + viewModel.getActiveCharacter().getRelationshipLevel());
+        });
         buttonSend.setOnClickListener(v -> {
             String userMessage = editTextMessage.getText().toString();
             if (!userMessage.isEmpty()) {

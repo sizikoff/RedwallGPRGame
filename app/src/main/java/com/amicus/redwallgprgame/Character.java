@@ -5,6 +5,9 @@ public class Character {
     private int avatarUrl;
     private String systemMessage;
 
+    private int relationshipLevel = 0; // Уровень отношений (начинаем с 0)
+
+
     public Character(String name, int avatarUrl, String systemMessage) {
         this.name = name;
         this.avatarUrl = avatarUrl;
@@ -22,5 +25,20 @@ public class Character {
     public String getSystemMessage() {
         return systemMessage;
     }
+    // Геттер
+    public int getRelationshipLevel() {
+        return relationshipLevel;
+    }
+
+    // Метод для изменения уровня отношений
+    public void updateRelationshipLevel(int change) {
+        relationshipLevel += change;
+    }
+
+    // Метод для сброса уровня отношений (опционально)
+    public void resetRelationshipLevel() {
+        relationshipLevel = 0;
+    }
+
 }
 
