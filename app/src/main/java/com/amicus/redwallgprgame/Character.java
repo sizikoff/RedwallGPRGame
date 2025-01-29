@@ -1,6 +1,6 @@
 package com.amicus.redwallgprgame;
 
-public class Character {
+    public class Character {
     private String name;
     private int avatarUrl;
     private String systemMessage;

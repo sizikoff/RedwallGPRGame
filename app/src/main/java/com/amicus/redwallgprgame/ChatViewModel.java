@@ -23,9 +23,10 @@ public class ChatViewModel extends ViewModel {
     private String gender;
 
     private List<Message> messageHistory = new ArrayList<>();
+    private MutableLiveData<Integer> relationshipLevel = new MutableLiveData<>(0); // LiveData для уровня отношений
+
 
     public ChatViewModel() {
-
         // Задаём случайного персонажа
         activeCharacter = CharacterRepository.getRandomCharacter();
         if (activeCharacter != null) {
@@ -45,7 +46,6 @@ public class ChatViewModel extends ViewModel {
     public void setUserName(String userName, String gender) {
         this.userName = userName;
         this.gender = gender;
-        updateActiveCharacter();
     }
 
     public void sendMessage(String userMessage) {
@@ -65,13 +65,14 @@ public class ChatViewModel extends ViewModel {
 
         // Обновляем историю сообщений
         messageHistory.add(new Message(activeCharacter.getAvatarUrl(), "user", userMessage));
+        Log.d("Message", "Получено сообщение: " + userMessage);
         if (messageHistory.size() > 3) {
             messageHistory.remove(0);
         }
 
         // Формируем запрос к ChatGPT
         List<MessageContent> chatMessages = new ArrayList<>();
-        chatMessages.add(new MessageContent("system", activeCharacter.getSystemMessage()));
+        chatMessages.add(new MessageContent("system", updateSystemMessage()));
         // chatMessages.add(new MessageContent("user", userMessage));
 
         for (Message message : messageHistory) {
@@ -125,12 +126,13 @@ public class ChatViewModel extends ViewModel {
     }
 
     // Изменить уровень отношений с активным персонажем
-    public void updateRelationshipLevel(int change) {
-        if (activeCharacter != null) {
-            activeCharacter.updateRelationshipLevel(change);
-            Log.d("Relationship", "Уровень отношений с " + activeCharacter.getName() + ": " + activeCharacter.getRelationshipLevel());
+        public void updateRelationshipLevel(int change) {
+            if (activeCharacter != null) {
+                activeCharacter.updateRelationshipLevel(change);
+                updateSystemMessage();
+                Log.d("Relationship", "Новый уровень отношений с " + activeCharacter.getName() + ": " + activeCharacter.getRelationshipLevel());
+            }
         }
-    }
 
     // Геттер для активного персонажа
     public Character getActiveCharacter() {
@@ -138,11 +140,44 @@ public class ChatViewModel extends ViewModel {
     }
 
 
-    private void updateActiveCharacter() {
-        if (userName != null && !userName.isEmpty() && gender != null) {
-            // Выбираем персонажа с учетом имени пользователя
-            activeCharacter = CharacterRepository.getCharacterWithUserName(activeCharacter.getName(), userName, gender);
+
+
+    // Метод для получения текста в зависимости от уровня отношений
+    public String getRelationshipLevelText() {
+        int level = activeCharacter.getRelationshipLevel();;
+        Log.d("Relationship", "Текущий уровень String getRelationshipLevelText(): " + level);
+
+        if (level < 0) {
+            return "Враждебно";
+        } else if (level >= 0 && level <= 3) {
+            return "Нейтрально";
+        } else if (level >= 4 && level <= 7) {
+            return "Дружелюбно";
+        } else if (level >= 8 && level <= 12) {
+            return "Близкие друзья";
+        } else if (level >= 13) {
+            return "Романтические отношения";
+        } else {
+            return "Неизвестно";
         }
     }
+    private String updateSystemMessage() {
+        if (activeCharacter != null) {
+            // Получаем актуальное значение уровня отношений прямо из объекта activeCharacter
+            String relationshipText = getRelationshipLevelText();
+
+            // Формируем строку с добавлением имени, пола и уровня отношений
+            String updatedSystemMessage = activeCharacter.getSystemMessage() +
+                    "Твоего собеседника зовут: " + userName +
+                    ".Его пол: " + gender  +
+                    ".Твой уровень общения с ним" + ": " + relationshipText +
+                    ".Общайся с ним, исходя из текущих взаимоотношений.";
+
+            return updatedSystemMessage;
+        }
+        return "";  // Если activeCharacter равен null, возвращаем пустую строку
+    }
+
+
 }
 

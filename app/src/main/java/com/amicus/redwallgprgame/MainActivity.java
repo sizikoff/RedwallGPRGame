@@ -2,6 +2,7 @@ package com.amicus.redwallgprgame;
 
 import android.content.SharedPreferences;
 import android.os.Bundle;
+import android.util.Log;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.TextView;
@@ -24,12 +25,13 @@ import java.util.List;
 public class MainActivity extends AppCompatActivity {
     private ChatViewModel viewModel;
     private MessageAdapter adapter;
-    private TextView relationshipLevelText;
+     TextView relationshipLevelText;
     EditText editTextMessage;
     Button buttonSend;
     RecyclerView recyclerView;
     private List<Message> messageHistory = new ArrayList<>();
     private static final int CONTEXT_LIMIT = 3; // Лимит сообщений для контекста
+     TextView relationshipStatusText; // Новый TextView для отображения текста в зависимости от уровня отношений
 
     private TextView nameTextView;
     private TextView genderTextView;
@@ -38,12 +40,13 @@ public class MainActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
-        checkTimeAndShowDialog();
+       // checkTimeAndShowDialog();
         viewModel = new ViewModelProvider(this).get(ChatViewModel.class);
         recyclerView = findViewById(R.id.recycler_view);
         adapter = new MessageAdapter(new ArrayList<>());
         editTextMessage = findViewById(R.id.edit_text_message);
         relationshipLevelText = findViewById(R.id.relationshipLevelText);
+        relationshipStatusText = findViewById(R.id.relationshipStatusText);
         nameTextView = findViewById(R.id.userNameTextView);
         genderTextView = findViewById(R.id.userGenderTextView);
         buttonSend = findViewById(R.id.button_send);
@@ -66,6 +69,10 @@ public class MainActivity extends AppCompatActivity {
         });
         viewModel.getMessages().observe(this, messages -> {
             relationshipLevelText.setText(viewModel.getActiveCharacter().getName()+" "+ viewModel.getActiveCharacter().getRelationshipLevel()+" очков");
+            relationshipStatusText.setText(viewModel.getRelationshipLevelText()); // Обновляем текст статуса отношений
+            // После обновления сообщений, выводим текст системного сообщения
+            String systemMessage = viewModel.getActiveCharacter().getSystemMessage();
+            Log.d("SystemMessage", systemMessage); // Для проверки в логе
         });
         buttonSend.setOnClickListener(v -> {
             String userMessage = editTextMessage.getText().toString();
