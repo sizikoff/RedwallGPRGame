@@ -1,11 +1,17 @@
 package com.amicus.redwallgprgame;
 
+import static com.amicus.redwallgprgame.ApiClient.TIMEOUT_SECONDS;
+
 import android.util.Log;
 
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
+import org.json.JSONObject;
+
+import java.io.IOException;
+import java.net.SocketTimeoutException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -22,8 +28,28 @@ public class ChatViewModel extends ViewModel {
 
     private String gender;
 
+    private MutableLiveData<String> errorMessage = new MutableLiveData<>();
+
     private List<Message> messageHistory = new ArrayList<>();
     private MutableLiveData<Integer> relationshipLevel = new MutableLiveData<>(0); // LiveData для уровня отношений
+
+    private MutableLiveData<Boolean> isLoading = new MutableLiveData<>(false);
+
+    private MutableLiveData<String> progressText = new MutableLiveData<>();
+
+    public LiveData<String> getErrorMessage() {
+        return errorMessage;
+    }
+    public LiveData<Boolean> getIsLoading() {
+        return isLoading;
+    }
+
+    private MutableLiveData<String> tokensInfo = new MutableLiveData<>();
+
+
+    public LiveData<String> getTokensInfo() {
+        return tokensInfo;
+    }
 
 
     public ChatViewModel() {
@@ -48,23 +74,31 @@ public class ChatViewModel extends ViewModel {
         this.gender = gender;
     }
 
+    public LiveData<String> getProgressText() {
+        return progressText;
+    }
+
     public void sendMessage(String userMessage) {
+        // Установите начальный текст
+        progressText.postValue("Отправка сообщения...");
+        isLoading.setValue(true);
         List<Message> currentMessages = new ArrayList<>(messages.getValue());
         currentMessages.add(new Message(R.drawable.ic_launcher_foreground, "You", userMessage));
         messages.setValue(currentMessages);
 
+        String lowerMessage = userMessage.toLowerCase();
         // Анализируем сообщение пользователя
-        if (userMessage.contains("спасибо")) {
+        if (lowerMessage.contains("спасибо")) {
             updateRelationshipLevel(1);// Увеличиваем уровень за доброжелательность
-        } else if (userMessage.contains("милая")) {
+        } else if (lowerMessage.contains("милая")) {
             updateRelationshipLevel(2);// Увеличиваем уровень за доброжелательность
 
-        } else if (userMessage.contains("глупая") || userMessage.contains("отстань")) {
+        } else if (lowerMessage.contains("глупая") || lowerMessage.contains("отстань")) {
             updateRelationshipLevel(-1); // Уменьшаем уровень за грубость
         }
 
         // Обновляем историю сообщений
-        messageHistory.add(new Message(activeCharacter.getAvatarUrl(), "user", userMessage));
+        messageHistory.add(new Message(activeCharacter.getAvatarUrl(), "You", userMessage));
         Log.d("Message", "Получено сообщение: " + userMessage);
         if (messageHistory.size() > 3) {
             messageHistory.remove(0);
@@ -80,11 +114,13 @@ public class ChatViewModel extends ViewModel {
             chatMessages.add(new MessageContent(role, message.getMessage()));
         }
 
-        GptRequest request = new GptRequest("gpt-4o-mini", chatMessages, 300);
+        GptRequest request = new GptRequest("deepseek-chat", chatMessages, 300);
 
         chatGptApi.getResponse(request).enqueue(new Callback<GptResponse>() {
             @Override
             public void onResponse(Call<GptResponse> call, Response<GptResponse> response) {
+                isLoading.postValue(false);
+                progressText.postValue(""); // Сброс текста
                 if (response.isSuccessful() && response.body() != null) {
                     String botReply = response.body().getChoices().get(0).getMessage().getContent();
                     // Добавляем сообщение от Розы в текущие сообщения
@@ -109,12 +145,86 @@ public class ChatViewModel extends ViewModel {
                     for (Message message : messageHistory) {
                         Log.d("MessageHistory", message.getName() + ": " + message.getMessage());
                     }
+                    //токены
+                    int promptTokens = response.body().getUsage().getPromptTokens();
+                    int completionTokens = response.body().getUsage().getCompletionTokens();
+                    int total = promptTokens + completionTokens;
+
+                    String message = "Запрос: " + promptTokens + " токенов\n" +
+                            "Ответ: " + completionTokens + " токенов\n" +
+                            "Всего: " + total + " токенов";
+
+                    tokensInfo.postValue(message);
+                }else {
+                    handleErrorResponse(response);
+                    try {
+                        String errorBody = response.errorBody().string();
+                        JSONObject errorJson = new JSONObject(errorBody);
+                        String errorMessage = errorJson.getJSONObject("error").getString("message");
+
+                        if (errorMessage.contains("invalid_api_key")) {
+                            // Показать пользователю сообщение о неверном ключе
+                            Log.e("API_ERROR", "Неверный API ключ. Проверьте настройки.");
+
+                        }
+                        Log.e("API_ERROR", errorMessage);
+                    } catch (Exception e) {
+                        Log.e("API_ERROR", "Error parsing error response: " + e.getMessage());
+                    }
                 }
             }
 
+            private void handleErrorResponse(Response<GptResponse> response) {
+                int errorCode = response.code();
+                String errorText = getShortErrorMessage(errorCode);
+
+                errorMessage.postValue(errorText);
+                logErrorDetails(response); // Детали только в логи
+            }
+
+            private String getShortErrorMessage(int errorCode) {
+                switch(errorCode) {
+                    case 400: return "Некорректный запрос";
+                    case 401: return "Ошибка авторизации. Проверьте API-ключ";
+                    case 402: return "Недостаточно средств на счете";
+                    case 422: return "Неверные параметры запроса";
+                    case 429: return "Слишком много запросов. Подождите";
+                    case 500: return "Ошибка сервера";
+                    case 503: return "Сервер перегружен. Попробуйте позже";
+                    default: return "Ошибка: " + errorCode;
+                }
+            }
+
+            private void logErrorDetails(Response<GptResponse> response) {
+                try {
+                    String details = response.errorBody() != null
+                            ? response.errorBody().string()
+                            : "Нет деталей";
+                    Log.e("API_ERROR", "Код: " + response.code() + "\nДетали: " + details);
+                } catch (IOException e) {
+                    Log.e("API_ERROR", "Ошибка чтения тела ошибки", e);
+                }
+            }
+
+
             @Override
             public void onFailure(Call<GptResponse> call, Throwable t) {
+                isLoading.postValue(false);
+                progressText.postValue("Ошибка соединения");
+                String message = t.getMessage() != null
+                        ? t.getMessage()
+                        : "Неизвестная сетевая ошибка";
+                errorMessage.postValue("Ошибка сети: " + message);
+                String errorMsg = "Ошибка сети";
 
+                if (t instanceof SocketTimeoutException) {
+                    errorMsg = "Превышено время ожидания ответа (" + TIMEOUT_SECONDS + " сек)";
+                } else if (t instanceof IOException) {
+                    errorMsg = "Проблемы с интернет-соединением";
+                }
+
+                errorMessage.postValue(errorMsg);
+                Log.e("NETWORK", "Timeout: " + t.getMessage());
             }
         });
     }
@@ -126,13 +236,13 @@ public class ChatViewModel extends ViewModel {
     }
 
     // Изменить уровень отношений с активным персонажем
-        public void updateRelationshipLevel(int change) {
-            if (activeCharacter != null) {
-                activeCharacter.updateRelationshipLevel(change);
-                updateSystemMessage();
-                Log.d("Relationship", "Новый уровень отношений с " + activeCharacter.getName() + ": " + activeCharacter.getRelationshipLevel());
-            }
+    public void updateRelationshipLevel(int change) {
+        if (activeCharacter != null) {
+            activeCharacter.updateRelationshipLevel(change);
+            updateSystemMessage();
+            Log.d("Relationship", "Новый уровень отношений с " + activeCharacter.getName() + ": " + activeCharacter.getRelationshipLevel());
         }
+    }
 
     // Геттер для активного персонажа
     public Character getActiveCharacter() {
@@ -140,11 +250,10 @@ public class ChatViewModel extends ViewModel {
     }
 
 
-
-
     // Метод для получения текста в зависимости от уровня отношений
     public String getRelationshipLevelText() {
-        int level = activeCharacter.getRelationshipLevel();;
+        int level = activeCharacter.getRelationshipLevel();
+        ;
         Log.d("Relationship", "Текущий уровень String getRelationshipLevelText(): " + level);
 
         if (level < 0) {
@@ -155,27 +264,33 @@ public class ChatViewModel extends ViewModel {
             return "Дружелюбно";
         } else if (level >= 8 && level <= 12) {
             return "Близкие друзья";
-        } else if (level >= 13) {
+        } else if (level >= 13 && level <= 18) {
             return "Романтические отношения";
+        } else if (level >= 19 && level <= 25) {
+            return "Пара";
+        } else if (level >= 26) {
+            return "Муж и жена";
         } else {
             return "Неизвестно";
         }
     }
+
     private String updateSystemMessage() {
         if (activeCharacter != null) {
-            // Получаем актуальное значение уровня отношений прямо из объекта activeCharacter
             String relationshipText = getRelationshipLevelText();
+            String originalSystemMessage = activeCharacter.getSystemMessage();
 
-            // Формируем строку с добавлением имени, пола и уровня отношений
-            String updatedSystemMessage = activeCharacter.getSystemMessage() +
-                    "Твоего собеседника зовут: " + userName +
-                    ".Его пол: " + gender  +
-                    ".Твой уровень общения с ним" + ": " + relationshipText +
-                    ".Общайся с ним, исходя из текущих взаимоотношений.";
+            String updatedSystemMessage = originalSystemMessage
+                    + "\nТвоего собеседника зовут: " + userName
+                    + "\nПол: " + gender
+                    + "\nТекущий уровень отношений: " + relationshipText
+                    + "\nСтиль общения: неформальный (обращение на 'ты')"
+                    + "\nОтветы должны соответствовать характеру персонажа.";
 
+            Log.d("SYSTEM_MSG", "Final message: " + updatedSystemMessage);
             return updatedSystemMessage;
         }
-        return "";  // Если activeCharacter равен null, возвращаем пустую строку
+        return "";
     }
 
 

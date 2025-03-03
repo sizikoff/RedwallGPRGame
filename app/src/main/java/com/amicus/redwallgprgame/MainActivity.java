@@ -1,10 +1,14 @@
 package com.amicus.redwallgprgame;
 
+import android.app.ProgressDialog;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.util.Log;
+import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -32,15 +36,18 @@ public class MainActivity extends AppCompatActivity {
     private List<Message> messageHistory = new ArrayList<>();
     private static final int CONTEXT_LIMIT = 3; // Лимит сообщений для контекста
      TextView relationshipStatusText; // Новый TextView для отображения текста в зависимости от уровня отношений
-
     private TextView nameTextView;
     private TextView genderTextView;
+    private ProgressBar progressBar;
+    private LinearLayout progressContainer;
+    private TextView tvProgress;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
-       // checkTimeAndShowDialog();
+      //  progressBar = findViewById(R.id.progressBar);
+       checkTimeAndShowDialog();
         viewModel = new ViewModelProvider(this).get(ChatViewModel.class);
         recyclerView = findViewById(R.id.recycler_view);
         adapter = new MessageAdapter(new ArrayList<>());
@@ -50,6 +57,9 @@ public class MainActivity extends AppCompatActivity {
         nameTextView = findViewById(R.id.userNameTextView);
         genderTextView = findViewById(R.id.userGenderTextView);
         buttonSend = findViewById(R.id.button_send);
+        // Инициализация прогресс-бара
+        progressContainer = findViewById(R.id.progressContainer);
+        tvProgress = findViewById(R.id.tvProgress);
 
         // Получаем сохраненные данные
         SharedPreferences preferences = getSharedPreferences("user_data", MODE_PRIVATE);
@@ -67,12 +77,39 @@ public class MainActivity extends AppCompatActivity {
             adapter.updateMessages(messages); // Обновляем данные адаптера
             recyclerView.scrollToPosition(messages.size() - 1); // Прокручиваем к последнему сообщению
         });
+        viewModel.getErrorMessage().observe(this, error -> {
+            if (error != null && !error.isEmpty()) {
+                Toast.makeText(this, error, Toast.LENGTH_LONG).show();
+            }
+        });
+        // Подписка на состояние загрузки
+        viewModel.getIsLoading().observe(this, isLoading -> {
+            if (isLoading != null) {
+                progressContainer.setVisibility(isLoading ? View.VISIBLE : View.GONE);
+            }
+        });
+        viewModel.getProgressText().observe(this, text -> {
+            if (text != null && !text.isEmpty()) {
+                tvProgress.setText(text);
+            }
+        });
         viewModel.getMessages().observe(this, messages -> {
             relationshipLevelText.setText(viewModel.getActiveCharacter().getName()+" "+ viewModel.getActiveCharacter().getRelationshipLevel()+" очков");
             relationshipStatusText.setText(viewModel.getRelationshipLevelText()); // Обновляем текст статуса отношений
             // После обновления сообщений, выводим текст системного сообщения
             String systemMessage = viewModel.getActiveCharacter().getSystemMessage();
             Log.d("SystemMessage", systemMessage); // Для проверки в логе
+        });
+
+        viewModel.getTokensInfo().observe(this, message -> {
+            if (message != null && !message.isEmpty()) {
+                Toast.makeText(this, message, Toast.LENGTH_LONG).show();
+
+                // Дополнительный Toast с общим количеством
+                int total = Integer.parseInt(message.split("Всего: ")[1].split(" ")[0]);
+                Toast.makeText(this, "Общее количество за сессию: " + total + " токенов",
+                        Toast.LENGTH_SHORT).show();
+            }
         });
         buttonSend.setOnClickListener(v -> {
             String userMessage = editTextMessage.getText().toString();
@@ -84,6 +121,8 @@ public class MainActivity extends AppCompatActivity {
             }
         });
     }
+
+
     private void checkTimeAndShowDialog() {
         Calendar calendar = Calendar.getInstance();
         int hour = calendar.get(Calendar.HOUR_OF_DAY);
@@ -132,4 +171,5 @@ public class MainActivity extends AppCompatActivity {
                     .show();
         }
     }
+
 }

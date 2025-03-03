@@ -2,6 +2,8 @@ package com.amicus.redwallgprgame;
 
 import android.util.Log;
 
+import java.util.concurrent.TimeUnit;
+
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.logging.HttpLoggingInterceptor;
@@ -9,19 +11,30 @@ import retrofit2.Retrofit;
 import retrofit2.converter.gson.GsonConverterFactory;
 
 public class ApiClient {
-    private static final String BASE_URL = "https://api.openai.com/";
-    private static final String API_KEY = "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";
+     static final int TIMEOUT_SECONDS = 30;
+    // Заменяем URL и добавляем необходимые заголовки
+    private static final String BASE_URL = "https://api.deepseek.com/";
+    private static final String API_KEY = "sk-e2c124c79d794ca891345c62e5f06567"; // Замените на реальный ключ!
 
     public static ChatGptApi create() {
         OkHttpClient client = new OkHttpClient.Builder()
+                .connectTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                .readTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                .writeTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+
                 .addInterceptor(chain -> {
-                    Request request = chain.request().newBuilder()
-                            .addHeader("Authorization", "Bearer " + API_KEY)
-                            .build();
+                    Request original = chain.request();
+                    Request.Builder requestBuilder = original.newBuilder()
+                            .header("Authorization", "Bearer " + API_KEY)
+                            //.header("HTTP-Referer", "https://your-domain.com") // Обязательный заголовок
+                            .header("Content-Type", "application/json");
+
+                    Request request = requestBuilder.build();
                     return chain.proceed(request);
                 })
+                .addInterceptor(new RetryInterceptor(2))
                 .addInterceptor(new HttpLoggingInterceptor(message -> Log.d("HTTP", message))
-                        .setLevel(HttpLoggingInterceptor.Level.BODY)) // Уровень BODY показывает всё: заголовки и тело
+                        .setLevel(HttpLoggingInterceptor.Level.BODY))
                 .build();
 
         Retrofit retrofit = new Retrofit.Builder()
