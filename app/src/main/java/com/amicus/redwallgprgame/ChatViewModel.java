@@ -2,6 +2,7 @@ package com.amicus.redwallgprgame;
 
 import static com.amicus.redwallgprgame.ApiClient.TIMEOUT_SECONDS;
 
+import android.content.Context;
 import android.util.Log;
 
 import androidx.lifecycle.LiveData;
@@ -45,6 +46,22 @@ public class ChatViewModel extends ViewModel {
     }
 
     private MutableLiveData<String> tokensInfo = new MutableLiveData<>();
+
+    private StatsManager statsManager;
+
+    public void init(Context context) {
+        statsManager = new StatsManager(context);
+    }
+
+    public void updateTokenStats(int input, int output) {
+        if (statsManager != null) {
+            statsManager.updateStats(input, output);
+        }
+    }
+
+    public DailyStats getDailyStats() {
+        return statsManager.getCurrentStats();
+    }
 
 
     public LiveData<String> getTokensInfo() {
@@ -155,6 +172,12 @@ public class ChatViewModel extends ViewModel {
                             "Всего: " + total + " токенов";
 
                     tokensInfo.postValue(message);
+
+                    if (response.body().getUsage() != null) {
+                        int inputTokens = response.body().getUsage().getPromptTokens();
+                        int outputTokens = response.body().getUsage().getCompletionTokens();
+                        updateTokenStats(inputTokens, outputTokens); // Обновляем статистику
+                    }
                 }else {
                     handleErrorResponse(response);
                     try {
