@@ -55,7 +55,7 @@ public class MainActivity extends AppCompatActivity {
 
         // Получаем ViewModel через фабрику
         viewModel = new ViewModelProvider(this, factory).get(ChatViewModel.class);
-        checkTimeAndShowDialog();
+       // checkTimeAndShowDialog();
         viewModel = new ViewModelProvider(this).get(ChatViewModel.class);
         recyclerView = findViewById(R.id.recycler_view);
         adapter = new MessageAdapter(new ArrayList<>());

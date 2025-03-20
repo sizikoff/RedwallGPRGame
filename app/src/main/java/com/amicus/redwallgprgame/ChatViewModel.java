@@ -100,7 +100,7 @@ public class ChatViewModel extends ViewModel {
         progressText.postValue("Отправка сообщения...");
         isLoading.setValue(true);
         List<Message> currentMessages = new ArrayList<>(messages.getValue());
-        currentMessages.add(new Message(R.drawable.ic_launcher_foreground, "You", userMessage));
+        currentMessages.add(new Message(R.drawable.ic_launcher_foreground, userName, userMessage));
         messages.setValue(currentMessages);
 
         String lowerMessage = userMessage.toLowerCase();
@@ -115,7 +115,7 @@ public class ChatViewModel extends ViewModel {
         }
 
         // Обновляем историю сообщений
-        messageHistory.add(new Message(activeCharacter.getAvatarUrl(), "You", userMessage));
+        messageHistory.add(new Message(activeCharacter.getAvatarUrl(), userName, userMessage));
         Log.d("Message", "Получено сообщение: " + userMessage);
         if (messageHistory.size() > 3) {
             messageHistory.remove(0);
@@ -127,7 +127,7 @@ public class ChatViewModel extends ViewModel {
         // chatMessages.add(new MessageContent("user", userMessage));
 
         for (Message message : messageHistory) {
-            String role = message.getName().equals("You") ? "user" : "assistant";
+            String role = message.getName().equals(userName) ? "user" : "assistant";
             chatMessages.add(new MessageContent(role, message.getMessage()));
         }
 
