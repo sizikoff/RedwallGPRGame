@@ -5,11 +5,11 @@ import java.util.List;
 public class GptRequest {
     private String model;
     private List<MessageContent> messages;
-    private int max_tokens;
+   // private int max_tokens;
 
-    public GptRequest(String model, List<MessageContent> messages, int maxTokens) {
+    public GptRequest(String model, List<MessageContent> messages) {
         this.model = model;
         this.messages = messages;
-        this.max_tokens = maxTokens;
+        //this.max_tokens = maxTokens;
     }
 }

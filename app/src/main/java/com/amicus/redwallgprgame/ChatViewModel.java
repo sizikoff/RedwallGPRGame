@@ -108,7 +108,7 @@ public class ChatViewModel extends ViewModel {
         if (lowerMessage.contains("спасибо")) {
             updateRelationshipLevel(1);// Увеличиваем уровень за доброжелательность
         } else if (lowerMessage.contains("милая")) {
-            updateRelationshipLevel(2);// Увеличиваем уровень за доброжелательность
+            updateRelationshipLevel(21);// Увеличиваем уровень за доброжелательность
 
         } else if (lowerMessage.contains("глупая") || lowerMessage.contains("отстань")) {
             updateRelationshipLevel(-1); // Уменьшаем уровень за грубость
@@ -131,7 +131,7 @@ public class ChatViewModel extends ViewModel {
             chatMessages.add(new MessageContent(role, message.getMessage()));
         }
 
-        GptRequest request = new GptRequest("deepseek-chat", chatMessages, 300);
+        GptRequest request = new GptRequest("deepseek-chat", chatMessages);
 
         chatGptApi.getResponse(request).enqueue(new Callback<GptResponse>() {
             @Override
@@ -304,11 +304,11 @@ public class ChatViewModel extends ViewModel {
             String originalSystemMessage = activeCharacter.getSystemMessage();
 
             String updatedSystemMessage = originalSystemMessage
-                    + "\nТвоего собеседника зовут: " + userName
-                    + "\nПол: " + gender
-                    + "\nТекущий уровень отношений: " + relationshipText
-                    + "\nСтиль общения: неформальный (обращение на 'ты')"
-                    + "\nОтветы должны соответствовать характеру персонажа.";
+                    + "Твоего собеседника зовут: " + userName
+                    + ".Пол: " + gender
+                    + ".Текущий уровень отношений: " + relationshipText
+                    + ".Стиль общения: неформальный (обращение на 'ты')"
+                    + ".Ответы должны соответствовать характеру персонажа.И уровню твоих отношений с персонажем";
 
             Log.d("SYSTEM_MSG", "Final message: " + updatedSystemMessage);
             return updatedSystemMessage;
