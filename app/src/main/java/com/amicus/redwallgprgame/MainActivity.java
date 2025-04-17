@@ -1,6 +1,7 @@
 package com.amicus.redwallgprgame;
 
 import android.app.ProgressDialog;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.util.Log;
@@ -40,13 +41,13 @@ public class MainActivity extends AppCompatActivity {
     private TextView genderTextView;
     private LinearLayout progressContainer;
     private TextView tvProgress;
-    Button btnStats;
+    Button btnSettings; // Оставляем только кнопку настроек
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
-
+        checkTimeAndShowDialog();
         // Создаем фабрику с контекстом
         ChatViewModelFactory factory = new ChatViewModelFactory(getApplicationContext());
 
@@ -60,7 +61,7 @@ public class MainActivity extends AppCompatActivity {
         relationshipStatusText = findViewById(R.id.relationshipStatusText);
         nameTextView = findViewById(R.id.userNameTextView);
         genderTextView = findViewById(R.id.userGenderTextView);
-        btnStats = findViewById(R.id.btnStats);
+        btnSettings = findViewById(R.id.btnSettings);
         buttonSend = findViewById(R.id.button_send);
 
         // Инициализация прогресс-бара (но мы его скроем)
@@ -92,7 +93,7 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
-        // Подписка на состояние загрузки для отображения небольшого индикатора (необязательно)
+        // Подписка на состояние загрузки
         viewModel.getIsLoading().observe(this, isLoading -> {
             buttonSend.setEnabled(!isLoading); // Блокируем кнопку отправки во время загрузки
         });
@@ -121,21 +122,11 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
-        btnStats.setOnClickListener(v -> showStatsDialog());
-    }
-
-    private void showStatsDialog() {
-        DailyStats stats = viewModel.getDailyStats();
-
-        new AlertDialog.Builder(this)
-                .setTitle("Дневная статистика")
-                .setMessage(
-                        "Запросов: " + stats.getRequestCount() + "\n" +
-                                "Входящие токены: " + stats.getInputTokens() + "\n" +
-                                "Исходящие токены: " + stats.getOutputTokens() + "\n" +
-                                "Всего токенов: " + stats.getTotalTokens())
-                .setPositiveButton("OK", null)
-                .show();
+        // Кнопка настроек
+        btnSettings.setOnClickListener(v -> {
+            Intent intent = new Intent(MainActivity.this, SettingsActivity.class);
+            startActivity(intent);
+        });
     }
 
     private void checkTimeAndShowDialog() {
@@ -183,5 +174,13 @@ public class MainActivity extends AppCompatActivity {
                     })
                     .show();
         }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // Обновляем скорость печатания, если она была изменена в настройках
+        SharedPreferences prefs = getSharedPreferences("app_settings", MODE_PRIVATE);
+        viewModel.init(this); // Это обновит настройки скорости
     }
 }

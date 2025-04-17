@@ -3,6 +3,7 @@ package com.amicus.redwallgprgame;
 import static com.amicus.redwallgprgame.ApiClient.TIMEOUT_SECONDS;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
@@ -39,14 +40,18 @@ public class ChatViewModel extends ViewModel {
     private MutableLiveData<String> progressText = new MutableLiveData<>();
     private MutableLiveData<String> tokensInfo = new MutableLiveData<>();
 
-    // Для отслеживания задач обновления текста
+    // Для управления эффектом печатания
     private Handler uiHandler = new Handler(Looper.getMainLooper());
-    private int charDelay = 50; // 5 мс между символами для эффекта печатания
+    private int charDelay; // Задержка между символами (мс)
 
     private StatsManager statsManager;
 
     public void init(Context context) {
         statsManager = new StatsManager(context);
+
+        // Загружаем сохраненную скорость печатания
+        SharedPreferences prefs = context.getSharedPreferences("app_settings", Context.MODE_PRIVATE);
+        charDelay = prefs.getInt("typing_speed", 50); // По умолчанию 50 мс
     }
 
     public void updateTokenStats(int input, int output) {
