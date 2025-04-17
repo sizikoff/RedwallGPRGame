@@ -3,12 +3,15 @@ package com.amicus.redwallgprgame;
 import static com.amicus.redwallgprgame.ApiClient.TIMEOUT_SECONDS;
 
 import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
+import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.IOException;
@@ -16,6 +19,8 @@ import java.net.SocketTimeoutException;
 import java.util.ArrayList;
 import java.util.List;
 
+import okhttp3.ResponseBody;
+import okio.BufferedSource;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
@@ -26,26 +31,17 @@ public class ChatViewModel extends ViewModel {
     private Character activeCharacter;
 
     private String userName;
-
     private String gender;
-
     private MutableLiveData<String> errorMessage = new MutableLiveData<>();
-
     private List<Message> messageHistory = new ArrayList<>();
-    private MutableLiveData<Integer> relationshipLevel = new MutableLiveData<>(0); // LiveData для уровня отношений
-
+    private MutableLiveData<Integer> relationshipLevel = new MutableLiveData<>(0);
     private MutableLiveData<Boolean> isLoading = new MutableLiveData<>(false);
-
     private MutableLiveData<String> progressText = new MutableLiveData<>();
-
-    public LiveData<String> getErrorMessage() {
-        return errorMessage;
-    }
-    public LiveData<Boolean> getIsLoading() {
-        return isLoading;
-    }
-
     private MutableLiveData<String> tokensInfo = new MutableLiveData<>();
+
+    // Для отслеживания задач обновления текста
+    private Handler uiHandler = new Handler(Looper.getMainLooper());
+    private int charDelay = 50; // 5 мс между символами для эффекта печатания
 
     private StatsManager statsManager;
 
@@ -63,11 +59,9 @@ public class ChatViewModel extends ViewModel {
         return statsManager.getCurrentStats();
     }
 
-
     public LiveData<String> getTokensInfo() {
         return tokensInfo;
     }
-
 
     public ChatViewModel() {
         // Задаём случайного персонажа
@@ -75,11 +69,6 @@ public class ChatViewModel extends ViewModel {
         if (activeCharacter != null) {
             addSystemMessage(activeCharacter.getSystemMessage());
         }
-        // Задаем активного персонажа
-//        activeCharacter = CharacterRepository.getCharacter("Поздняя Роза");
-//        if (activeCharacter != null) {
-//            addSystemMessage(activeCharacter.getSystemMessage());
-//        }
     }
 
     public LiveData<List<Message>> getMessages() {
@@ -95,12 +84,23 @@ public class ChatViewModel extends ViewModel {
         return progressText;
     }
 
+    public LiveData<String> getErrorMessage() {
+        return errorMessage;
+    }
+
+    public LiveData<Boolean> getIsLoading() {
+        return isLoading;
+    }
+
     public void sendMessage(String userMessage) {
-        // Установите начальный текст
-        progressText.postValue("Отправка сообщения...");
         isLoading.setValue(true);
+
+        // Добавляем сообщение пользователя
         List<Message> currentMessages = new ArrayList<>(messages.getValue());
         currentMessages.add(new Message(R.drawable.ic_launcher_foreground, userName, userMessage));
+
+        // Сразу добавляем пустое сообщение для персонажа, которое будем обновлять
+        currentMessages.add(new Message(activeCharacter.getAvatarUrl(), activeCharacter.getName(), ""));
         messages.setValue(currentMessages);
 
         String lowerMessage = userMessage.toLowerCase();
@@ -109,7 +109,6 @@ public class ChatViewModel extends ViewModel {
             updateRelationshipLevel(1);// Увеличиваем уровень за доброжелательность
         } else if (lowerMessage.contains("милая")) {
             updateRelationshipLevel(21);// Увеличиваем уровень за доброжелательность
-
         } else if (lowerMessage.contains("глупая") || lowerMessage.contains("отстань")) {
             updateRelationshipLevel(-1); // Уменьшаем уровень за грубость
         }
@@ -124,85 +123,165 @@ public class ChatViewModel extends ViewModel {
         // Формируем запрос к ChatGPT
         List<MessageContent> chatMessages = new ArrayList<>();
         chatMessages.add(new MessageContent("system", updateSystemMessage()));
-        // chatMessages.add(new MessageContent("user", userMessage));
 
         for (Message message : messageHistory) {
             String role = message.getName().equals(userName) ? "user" : "assistant";
             chatMessages.add(new MessageContent(role, message.getMessage()));
         }
 
-        GptRequest request = new GptRequest("deepseek-chat", chatMessages);
+        // Используем потоковую версию запроса
+        sendStreamingRequest(chatMessages, currentMessages.size() - 1);
+    }
 
-        chatGptApi.getResponse(request).enqueue(new Callback<GptResponse>() {
+    private void sendStreamingRequest(List<MessageContent> chatMessages, int responseMessageIndex) {
+        // Создаем запрос с параметром stream=true
+        GptRequest request = new GptRequest("deepseek-chat", chatMessages, true);
+
+        chatGptApi.getStreamingResponse(request).enqueue(new Callback<ResponseBody>() {
             @Override
-            public void onResponse(Call<GptResponse> call, Response<GptResponse> response) {
-                isLoading.postValue(false);
-                progressText.postValue(""); // Сброс текста
+            public void onResponse(Call<ResponseBody> call, Response<ResponseBody> response) {
                 if (response.isSuccessful() && response.body() != null) {
-                    String botReply = response.body().getChoices().get(0).getMessage().getContent();
-                    // Добавляем сообщение от Розы в текущие сообщения
-                    currentMessages.add(new Message(activeCharacter.getAvatarUrl(), activeCharacter.getName(), botReply));
-                    messages.setValue(currentMessages);
-
-                    // Пример логики изменения уровня отношений
-//                    if (botReply.contains("спасибо")) {
-//                        updateRelationshipLevel(1); // Увеличиваем уровень за что-то позитивное
-//                    } else if (botReply.contains("отстань")) {
-//                        updateRelationshipLevel(-1); // Уменьшаем уровень за что-то негативное
-//                    }
-
-                    // Обновляем историю сообщений
-                    messageHistory.add(new Message(activeCharacter.getAvatarUrl(), activeCharacter.getName(), botReply));
-                    // Удаляем старые сообщения, если их больше 3
-                    if (messageHistory.size() > 3) {
-                        messageHistory.remove(0);
-                    }
-                    // Логируем обновленную историю сообщений
-                    Log.d("MessageHistory", "Updated message history after bot reply:");
-                    for (Message message : messageHistory) {
-                        Log.d("MessageHistory", message.getName() + ": " + message.getMessage());
-                    }
-                    //токены
-                    int promptTokens = response.body().getUsage().getPromptTokens();
-                    int completionTokens = response.body().getUsage().getCompletionTokens();
-                    int total = promptTokens + completionTokens;
-
-                    String message = "Запрос: " + promptTokens + " токенов\n" +
-                            "Ответ: " + completionTokens + " токенов\n" +
-                            "Всего: " + total + " токенов";
-
-                    tokensInfo.postValue(message);
-
-                    if (response.body().getUsage() != null) {
-                        int inputTokens = response.body().getUsage().getPromptTokens();
-                        int outputTokens = response.body().getUsage().getCompletionTokens();
-                        updateTokenStats(inputTokens, outputTokens); // Обновляем статистику
-                    }
-                }else {
-                    handleErrorResponse(response);
                     try {
-                        String errorBody = response.errorBody().string();
-                        JSONObject errorJson = new JSONObject(errorBody);
-                        String errorMessage = errorJson.getJSONObject("error").getString("message");
+                        BufferedSource source = response.body().source();
+                        StringBuilder fullResponse = new StringBuilder();
+                        StringBuilder currentChunk = new StringBuilder();
 
-                        if (errorMessage.contains("invalid_api_key")) {
-                            // Показать пользователю сообщение о неверном ключе
-                            Log.e("API_ERROR", "Неверный API ключ. Проверьте настройки.");
+                        // Создаем отдельный поток для чтения и обработки потока данных
+                        new Thread(() -> {
+                            try {
+                                while (!source.exhausted()) {
+                                    String line = source.readUtf8Line();
+                                    if (line == null) break;
 
-                        }
-                        Log.e("API_ERROR", errorMessage);
+                                    // Пропускаем пустые строки
+                                    if (line.isEmpty()) continue;
+
+                                    // Обрабатываем данные, если они начинаются с "data: "
+                                    if (line.startsWith("data: ")) {
+                                        // Удаляем префикс "data: "
+                                        String jsonData = line.substring(6);
+
+                                        // Проверяем, не конец ли это потока
+                                        if (jsonData.equals("[DONE]")) {
+                                            // Завершение потока
+                                            isLoading.postValue(false);
+
+                                            // Добавляем сообщение в историю
+                                            String finalResponse = fullResponse.toString();
+                                            messageHistory.add(new Message(
+                                                    activeCharacter.getAvatarUrl(),
+                                                    activeCharacter.getName(),
+                                                    finalResponse));
+
+                                            // Обрезаем историю до 3 сообщений
+                                            if (messageHistory.size() > 3) {
+                                                messageHistory.remove(0);
+                                            }
+
+                                            continue;
+                                        }
+
+                                        try {
+                                            // Парсим JSON
+                                            JSONObject jsonObject = new JSONObject(jsonData);
+
+                                            // Проверяем наличие выбора
+                                            if (jsonObject.has("choices") && !jsonObject.getJSONArray("choices").isNull(0)) {
+                                                JSONObject choice = jsonObject.getJSONArray("choices").getJSONObject(0);
+
+                                                // Получаем дельту (фрагмент) ответа
+                                                if (choice.has("delta") && choice.getJSONObject("delta").has("content")) {
+                                                    String contentPiece = choice.getJSONObject("delta").getString("content");
+                                                    currentChunk.append(contentPiece);
+
+                                                    // Добавляем фрагмент к полному ответу
+                                                    fullResponse.append(contentPiece);
+
+                                                    // Обновляем сообщение с задержкой для эффекта печатания
+                                                    uiHandler.post(() -> {
+                                                        // Обновляем текущее сообщение в списке
+                                                        List<Message> updatedMessages = new ArrayList<>(messages.getValue());
+                                                        updatedMessages.set(responseMessageIndex,
+                                                                new Message(activeCharacter.getAvatarUrl(),
+                                                                        activeCharacter.getName(),
+                                                                        fullResponse.toString()));
+                                                        messages.setValue(updatedMessages);
+                                                    });
+
+                                                    // Добавляем небольшую задержку для видимости эффекта печатания
+                                                    try {
+                                                        // Задержка пропорциональна количеству символов
+                                                        Thread.sleep(contentPiece.length() * charDelay);
+                                                    } catch (InterruptedException e) {
+                                                        Thread.currentThread().interrupt();
+                                                    }
+                                                }
+                                            }
+
+                                            // Проверяем наличие статистики использования токенов
+                                            if (jsonObject.has("usage")) {
+                                                JSONObject usage = jsonObject.getJSONObject("usage");
+                                                int promptTokens = usage.optInt("prompt_tokens", 0);
+                                                int completionTokens = usage.optInt("completion_tokens", 0);
+                                                int total = promptTokens + completionTokens;
+
+                                                String message = "Запрос: " + promptTokens + " токенов\n" +
+                                                        "Ответ: " + completionTokens + " токенов\n" +
+                                                        "Всего: " + total + " токенов";
+
+                                                tokensInfo.postValue(message);
+
+                                                // Обновляем статистику
+                                                updateTokenStats(promptTokens, completionTokens);
+                                            }
+                                        } catch (JSONException e) {
+                                            Log.e("JSON_ERROR", "Error parsing streaming response: " + e.getMessage());
+                                        }
+                                    }
+                                }
+                            } catch (IOException e) {
+                                Log.e("STREAM_ERROR", "Error reading stream: " + e.getMessage());
+                                errorMessage.postValue("Ошибка чтения потока: " + e.getMessage());
+                                isLoading.postValue(false);
+                            }
+                        }).start();
                     } catch (Exception e) {
-                        Log.e("API_ERROR", "Error parsing error response: " + e.getMessage());
+                        Log.e("API_ERROR", "Error processing streaming response", e);
+                        errorMessage.postValue("Ошибка обработки потока: " + e.getMessage());
+                        isLoading.postValue(false);
                     }
+                } else {
+                    handleErrorResponse(response);
                 }
             }
 
-            private void handleErrorResponse(Response<GptResponse> response) {
+            @Override
+            public void onFailure(Call<ResponseBody> call, Throwable t) {
+                isLoading.postValue(false);
+                String message = t.getMessage() != null
+                        ? t.getMessage()
+                        : "Неизвестная сетевая ошибка";
+                errorMessage.postValue("Ошибка сети: " + message);
+
+                String errorMsg = "Ошибка сети";
+
+                if (t instanceof SocketTimeoutException) {
+                    errorMsg = "Превышено время ожидания ответа (" + ApiClient.TIMEOUT_SECONDS + " сек)";
+                } else if (t instanceof IOException) {
+                    errorMsg = "Проблемы с интернет-соединением";
+                }
+
+                errorMessage.postValue(errorMsg);
+                Log.e("NETWORK", "Timeout: " + t.getMessage());
+            }
+
+            private void handleErrorResponse(Response<ResponseBody> response) {
                 int errorCode = response.code();
                 String errorText = getShortErrorMessage(errorCode);
 
                 errorMessage.postValue(errorText);
                 logErrorDetails(response); // Детали только в логи
+                isLoading.postValue(false);
             }
 
             private String getShortErrorMessage(int errorCode) {
@@ -218,7 +297,7 @@ public class ChatViewModel extends ViewModel {
                 }
             }
 
-            private void logErrorDetails(Response<GptResponse> response) {
+            private void logErrorDetails(Response<ResponseBody> response) {
                 try {
                     String details = response.errorBody() != null
                             ? response.errorBody().string()
@@ -227,27 +306,6 @@ public class ChatViewModel extends ViewModel {
                 } catch (IOException e) {
                     Log.e("API_ERROR", "Ошибка чтения тела ошибки", e);
                 }
-            }
-
-
-            @Override
-            public void onFailure(Call<GptResponse> call, Throwable t) {
-                isLoading.postValue(false);
-                progressText.postValue("Ошибка соединения");
-                String message = t.getMessage() != null
-                        ? t.getMessage()
-                        : "Неизвестная сетевая ошибка";
-                errorMessage.postValue("Ошибка сети: " + message);
-                String errorMsg = "Ошибка сети";
-
-                if (t instanceof SocketTimeoutException) {
-                    errorMsg = "Превышено время ожидания ответа (" + TIMEOUT_SECONDS + " сек)";
-                } else if (t instanceof IOException) {
-                    errorMsg = "Проблемы с интернет-соединением";
-                }
-
-                errorMessage.postValue(errorMsg);
-                Log.e("NETWORK", "Timeout: " + t.getMessage());
             }
         });
     }
@@ -272,11 +330,10 @@ public class ChatViewModel extends ViewModel {
         return activeCharacter;
     }
 
-
     // Метод для получения текста в зависимости от уровня отношений
     public String getRelationshipLevelText() {
         int level = activeCharacter.getRelationshipLevel();
-        ;
+
         Log.d("Relationship", "Текущий уровень String getRelationshipLevelText(): " + level);
 
         if (level < 0) {
@@ -315,7 +372,4 @@ public class ChatViewModel extends ViewModel {
         }
         return "";
     }
-
-
 }
-

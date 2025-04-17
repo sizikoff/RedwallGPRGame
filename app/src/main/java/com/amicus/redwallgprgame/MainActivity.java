@@ -35,28 +35,24 @@ public class MainActivity extends AppCompatActivity {
     RecyclerView recyclerView;
     private List<Message> messageHistory = new ArrayList<>();
     private static final int CONTEXT_LIMIT = 3; // Лимит сообщений для контекста
-    TextView relationshipStatusText; // Новый TextView для отображения текста в зависимости от уровня отношений
+    TextView relationshipStatusText;
     private TextView nameTextView;
     private TextView genderTextView;
-    private ProgressBar progressBar;
     private LinearLayout progressContainer;
     private TextView tvProgress;
-
-
     Button btnStats;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
-        //  progressBar = findViewById(R.id.progressBar);
+
         // Создаем фабрику с контекстом
         ChatViewModelFactory factory = new ChatViewModelFactory(getApplicationContext());
 
         // Получаем ViewModel через фабрику
         viewModel = new ViewModelProvider(this, factory).get(ChatViewModel.class);
-       // checkTimeAndShowDialog();
-        viewModel = new ViewModelProvider(this).get(ChatViewModel.class);
+
         recyclerView = findViewById(R.id.recycler_view);
         adapter = new MessageAdapter(new ArrayList<>());
         editTextMessage = findViewById(R.id.edit_text_message);
@@ -66,8 +62,10 @@ public class MainActivity extends AppCompatActivity {
         genderTextView = findViewById(R.id.userGenderTextView);
         btnStats = findViewById(R.id.btnStats);
         buttonSend = findViewById(R.id.button_send);
-        // Инициализация прогресс-бара
+
+        // Инициализация прогресс-бара (но мы его скроем)
         progressContainer = findViewById(R.id.progressContainer);
+        progressContainer.setVisibility(View.GONE); // Скрываем прогресс
         tvProgress = findViewById(R.id.tvProgress);
 
         // Получаем сохраненные данные
@@ -82,26 +80,23 @@ public class MainActivity extends AppCompatActivity {
         viewModel.setUserName(name, gender);
         recyclerView.setAdapter(adapter);
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
+
         viewModel.getMessages().observe(this, messages -> {
             adapter.updateMessages(messages); // Обновляем данные адаптера
             recyclerView.scrollToPosition(messages.size() - 1); // Прокручиваем к последнему сообщению
         });
+
         viewModel.getErrorMessage().observe(this, error -> {
             if (error != null && !error.isEmpty()) {
                 Toast.makeText(this, error, Toast.LENGTH_LONG).show();
             }
         });
-        // Подписка на состояние загрузки
+
+        // Подписка на состояние загрузки для отображения небольшого индикатора (необязательно)
         viewModel.getIsLoading().observe(this, isLoading -> {
-            if (isLoading != null) {
-                progressContainer.setVisibility(isLoading ? View.VISIBLE : View.GONE);
-            }
+            buttonSend.setEnabled(!isLoading); // Блокируем кнопку отправки во время загрузки
         });
-        viewModel.getProgressText().observe(this, text -> {
-            if (text != null && !text.isEmpty()) {
-                tvProgress.setText(text);
-            }
-        });
+
         viewModel.getMessages().observe(this, messages -> {
             relationshipLevelText.setText(viewModel.getActiveCharacter().getName() + " " + viewModel.getActiveCharacter().getRelationshipLevel() + " очков");
             relationshipStatusText.setText(viewModel.getRelationshipLevelText()); // Обновляем текст статуса отношений
@@ -113,13 +108,9 @@ public class MainActivity extends AppCompatActivity {
         viewModel.getTokensInfo().observe(this, message -> {
             if (message != null && !message.isEmpty()) {
                 Toast.makeText(this, message, Toast.LENGTH_LONG).show();
-
-                // Дополнительный Toast с общим количеством
-                int total = Integer.parseInt(message.split("Всего: ")[1].split(" ")[0]);
-                Toast.makeText(this, "Общее количество за сессию: " + total + " токенов",
-                        Toast.LENGTH_SHORT).show();
             }
         });
+
         buttonSend.setOnClickListener(v -> {
             String userMessage = editTextMessage.getText().toString();
             if (!userMessage.isEmpty()) {
@@ -129,6 +120,7 @@ public class MainActivity extends AppCompatActivity {
                 Toast.makeText(this, "Введите сообщение", Toast.LENGTH_LONG).show();
             }
         });
+
         btnStats.setOnClickListener(v -> showStatsDialog());
     }
 
@@ -192,5 +184,4 @@ public class MainActivity extends AppCompatActivity {
                     .show();
         }
     }
-
 }

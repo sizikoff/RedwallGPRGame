@@ -5,11 +5,18 @@ import java.util.List;
 public class GptRequest {
     private String model;
     private List<MessageContent> messages;
-   // private int max_tokens;
+    private boolean stream;
 
-    public GptRequest(String model, List<MessageContent> messages) {
+    public GptRequest(String model, List<MessageContent> messages, boolean stream) {
         this.model = model;
         this.messages = messages;
-        //this.max_tokens = maxTokens;
+        this.stream = stream;
+    }
+
+    // Конструктор для обратной совместимости
+    public GptRequest(String model, List<MessageContent> messages) {
+        this(model, messages, false);
     }
 }
+
+
