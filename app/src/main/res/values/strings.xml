@@ -4,4 +4,5 @@
             <item>Мужского</item>
             <item>Женского</item>
         </string-array>
+    <string name="select_character">Выберите персонажа</string>
 </resources>

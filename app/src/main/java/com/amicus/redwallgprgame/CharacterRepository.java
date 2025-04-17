@@ -72,15 +72,6 @@ public class CharacterRepository {
         ));
     }
 
-    public static Character getCharacter(String name) {
-        for (Character character : characters) {
-            if (character.getName().equals(name)) {
-                return character;
-            }
-        }
-        return null;
-    }
-
     public static Character getRandomCharacter() {
         if (characters.isEmpty()) {
             return null; // На случай, если список пуст
@@ -90,18 +81,28 @@ public class CharacterRepository {
         return characters.get(index);
     }
 
-    public static List<Character> getAllCharacters() {
-        return characters;
+    public static List<String> getAllCharacterNames() {
+        List<String> names = new ArrayList<>();
+        for (Character character : characters) {
+            names.add(character.getName());
+        }
+        return names;
     }
 
-    // Метод для получения персонажа с учетом имени пользователя
-    public static Character getCharacterWithUserName(String characterName, String userName,String gender) {
-        Character character = getCharacter(characterName);
-        if (character != null) {
-            // Добавляем имя пользователя в системное сообщение
-            String updatedSystemMessage = character.getSystemMessage() + " Твоего собеседника зовут " + userName + "."+"И он "+ gender +" пола";
-            character.setSystemMessage(updatedSystemMessage); // Обновляем системное сообщение персонажа
+    public static Character getCharacter(String name) {
+        if (name == null) return null;
+
+        for (Character character : characters) {
+            if (character.getName().equalsIgnoreCase(name.trim())) {
+                // Возвращаем копию, а не оригинал из списка
+                return new Character(
+                        character.getName(),
+                        character.getAvatarUrl(),
+                        character.getSystemMessage()
+                );
+            }
         }
-        return character;
+        return null;
     }
+
 }
