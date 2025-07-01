@@ -48,11 +48,15 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
         checkTimeAndShowDialog();
+
         // Создаем фабрику с контекстом
         ChatViewModelFactory factory = new ChatViewModelFactory(getApplicationContext());
 
         // Получаем ViewModel через фабрику
         viewModel = new ViewModelProvider(this, factory).get(ChatViewModel.class);
+
+        // Устанавливаем выбранного персонажа
+        viewModel.setActiveCharacter(this);
 
         recyclerView = findViewById(R.id.recycler_view);
         adapter = new MessageAdapter(new ArrayList<>());

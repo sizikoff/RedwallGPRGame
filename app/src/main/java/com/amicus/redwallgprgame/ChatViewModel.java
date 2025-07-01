@@ -42,7 +42,7 @@ public class ChatViewModel extends ViewModel {
 
     // Для управления эффектом печатания
     private Handler uiHandler = new Handler(Looper.getMainLooper());
-    private int charDelay; // Задержка между символами (мс)
+    private int charDelay = 50; // Задержка между символами (мс)
 
     private StatsManager statsManager;
 
@@ -69,8 +69,23 @@ public class ChatViewModel extends ViewModel {
     }
 
     public ChatViewModel() {
-        // Задаём случайного персонажа
-        activeCharacter = CharacterRepository.getRandomCharacter();
+        // Пустой конструктор - персонаж будет установлен позже
+    }
+
+    // Новый метод для установки выбранного персонажа
+    public void setActiveCharacter(Context context) {
+        SharedPreferences preferences = context.getSharedPreferences("user_data", Context.MODE_PRIVATE);
+        String selectedCharacterName = preferences.getString("selected_character", "");
+
+        if (!selectedCharacterName.isEmpty()) {
+            activeCharacter = CharacterRepository.getCharacter(selectedCharacterName);
+        }
+
+        // Если персонаж не найден, используем случайного (fallback)
+        if (activeCharacter == null) {
+            activeCharacter = CharacterRepository.getRandomCharacter();
+        }
+
         if (activeCharacter != null) {
             addSystemMessage(activeCharacter.getSystemMessage());
         }
