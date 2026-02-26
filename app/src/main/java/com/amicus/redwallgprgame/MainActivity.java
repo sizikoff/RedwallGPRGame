@@ -37,12 +37,14 @@ public class MainActivity extends AppCompatActivity {
     private List<Message> messageHistory = new ArrayList<>();
     private static final int CONTEXT_LIMIT = 3; // Лимит сообщений для контекста
     TextView relationshipStatusText;
+    TextView moodStatusText;
     private TextView nameTextView;
     private TextView genderTextView;
     private LinearLayout progressContainer;
     private TextView tvProgress;
     Button btnSettings; // Оставляем только кнопку настроек
     Button btnResetRelationship;
+    Button btnSummarizeDay;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -64,10 +66,12 @@ public class MainActivity extends AppCompatActivity {
         editTextMessage = findViewById(R.id.edit_text_message);
         relationshipLevelText = findViewById(R.id.relationshipLevelText);
         relationshipStatusText = findViewById(R.id.relationshipStatusText);
+        moodStatusText = findViewById(R.id.moodStatusText);
         nameTextView = findViewById(R.id.userNameTextView);
         genderTextView = findViewById(R.id.userGenderTextView);
         btnSettings = findViewById(R.id.btnSettings);
         btnResetRelationship = findViewById(R.id.btnResetRelationship);
+        btnSummarizeDay = findViewById(R.id.btnSummarizeDay);
         buttonSend = findViewById(R.id.button_send);
 
         // Инициализация прогресс-бара (но мы его скроем)
@@ -112,6 +116,12 @@ public class MainActivity extends AppCompatActivity {
             Log.d("SystemMessage", systemMessage); // Для проверки в логе
         });
 
+        viewModel.getMoodText().observe(this, mood -> {
+            if (mood != null) {
+                moodStatusText.setText("Настроение: " + mood);
+            }
+        });
+
         viewModel.getTokensInfo().observe(this, message -> {
             if (message != null && !message.isEmpty()) {
                 Toast.makeText(this, message, Toast.LENGTH_LONG).show();
@@ -135,6 +145,33 @@ public class MainActivity extends AppCompatActivity {
         });
 
         btnResetRelationship.setOnClickListener(v -> showResetRelationshipDialog());
+
+        btnSummarizeDay.setOnClickListener(v -> {
+            viewModel.summarizeDay();
+            Toast.makeText(this, "Подводим итоги дня...", Toast.LENGTH_SHORT).show();
+        });
+
+        handleNotificationIntent(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleNotificationIntent(intent);
+    }
+
+    private void handleNotificationIntent(Intent intent) {
+        if (intent == null) return;
+        boolean fromNotification = intent.getBooleanExtra(RandomMessageReceiver.EXTRA_FROM_NOTIFICATION, false);
+        if (!fromNotification) return;
+
+        String characterName = intent.getStringExtra(RandomMessageReceiver.EXTRA_CHARACTER_NAME);
+        String text = intent.getStringExtra(RandomMessageReceiver.EXTRA_MESSAGE_TEXT);
+
+        if (text != null && !text.isEmpty()) {
+            viewModel.injectIncomingMessage(characterName, text);
+        }
     }
 
     private void showResetRelationshipDialog() {

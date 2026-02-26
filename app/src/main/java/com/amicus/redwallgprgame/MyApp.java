@@ -7,5 +7,6 @@ public class MyApp extends Application {
     public void onCreate() {
         super.onCreate();
         new StatsManager(this).scheduleDailyReset(this);
+        RandomMessageReceiver.schedule(this);
     }
 }

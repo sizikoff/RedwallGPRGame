@@ -53,6 +53,22 @@
             android:text="Всего токенов: 0"
             android:textSize="14sp"
             android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/statsCostToday"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Оценочная стоимость за сегодня: 0.00 $"
+            android:textSize="14sp"
+            android:layout_marginTop="8dp" />
+
+        <TextView
+            android:id="@+id/statsCostMonthly"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Прогноз за месяц: 0.00 $"
+            android:textSize="14sp"
+            android:layout_marginTop="4dp" />
     </LinearLayout>
 
     <!-- Разделитель -->

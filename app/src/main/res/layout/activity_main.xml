@@ -31,6 +31,14 @@
             android:text="Текст статуса"
             android:textSize="16sp"
             android:layout_marginTop="8dp"/>
+
+        <TextView
+            android:id="@+id/moodStatusText"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Настроение: Спокойно"
+            android:textSize="14sp"
+            android:layout_marginTop="4dp"/>
         </LinearLayout>
         <!-- Пробел между уровнем отношений и данными пользователя -->
         <Space
@@ -97,24 +105,33 @@
         app:layout_constraintTop_toTopOf="parent"/>
 
     <LinearLayout
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal">
+        android:orientation="horizontal"
+        android:gravity="center_horizontal"
+        android:paddingBottom="8dp">
 
-    <Button
-        android:id="@+id/btnSettings"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="Настройки"
-        android:layout_marginStart="8dp" />
+        <Button
+            android:id="@+id/btnSettings"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Настройки"
+            android:layout_marginStart="8dp" />
 
-    <Button
-        android:id="@+id/btnResetRelationship"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="Сбросить"
-        android:layout_marginEnd="12dp" />
+        <Button
+            android:id="@+id/btnResetRelationship"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Сбросить"
+            android:layout_marginStart="8dp"
+            android:layout_marginEnd="8dp" />
 
-</LinearLayout>
+        <Button
+            android:id="@+id/btnSummarizeDay"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Подытожить день" />
+
+    </LinearLayout>
 
 </LinearLayout>

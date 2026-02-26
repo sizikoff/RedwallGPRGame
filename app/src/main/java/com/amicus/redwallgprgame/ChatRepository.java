@@ -23,10 +23,72 @@ public class ChatRepository {
         void onError(String userMessage, Throwable t);
     }
 
+    public interface CompletionListener {
+        void onCompleted(String content, int promptTokens, int completionTokens);
+        void onError(String userMessage, Throwable t);
+    }
+
     private final ChatGptApi api;
 
     public ChatRepository(ChatGptApi api) {
         this.api = api;
+    }
+
+    public void completeChat(GptRequest request, CompletionListener listener) {
+        api.getResponse(request).enqueue(new Callback<GptResponse>() {
+            @Override
+            public void onResponse(Call<GptResponse> call, Response<GptResponse> response) {
+                if (!response.isSuccessful() || response.body() == null) {
+                    listener.onError(shortHttpError(response.code()), null);
+                    return;
+                }
+
+                GptResponse body = response.body();
+                String content = "";
+                int promptTokens = 0;
+                int completionTokens = 0;
+
+                if (body.getChoices() != null && !body.getChoices().isEmpty()
+                        && body.getChoices().get(0).getMessage() != null) {
+                    content = body.getChoices().get(0).getMessage().getContent();
+                }
+                if (body.getUsage() != null) {
+                    promptTokens = body.getUsage().getPromptTokens();
+                    completionTokens = body.getUsage().getCompletionTokens();
+                }
+
+                listener.onCompleted(content != null ? content : "", promptTokens, completionTokens);
+            }
+
+            @Override
+            public void onFailure(Call<GptResponse> call, Throwable t) {
+                listener.onError(shortNetworkError(t), t);
+            }
+
+            private String shortNetworkError(Throwable t) {
+                if (t instanceof SocketTimeoutException) {
+                    return "Превышено время ожидания ответа (" + ApiClient.TIMEOUT_SECONDS + " сек)";
+                }
+                if (t instanceof IOException) {
+                    return "Проблемы с интернет-соединением";
+                }
+                String msg = t != null && t.getMessage() != null ? t.getMessage() : "Неизвестная сетевая ошибка";
+                return "Ошибка сети: " + msg;
+            }
+
+            private String shortHttpError(int code) {
+                switch (code) {
+                    case 400: return "Некорректный запрос";
+                    case 401: return "Ошибка авторизации. Проверьте API-ключ";
+                    case 402: return "Недостаточно средств на счете";
+                    case 422: return "Неверные параметры запроса";
+                    case 429: return "Слишком много запросов. Подождите";
+                    case 500: return "Ошибка сервера";
+                    case 503: return "Сервер перегружен. Попробуйте позже";
+                    default: return "Ошибка: " + code;
+                }
+            }
+        });
     }
 
     public void streamChatCompletions(GptRequest request, StreamingListener listener) {

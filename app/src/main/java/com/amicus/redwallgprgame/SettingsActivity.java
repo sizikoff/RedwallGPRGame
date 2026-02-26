@@ -7,11 +7,9 @@ import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.graphics.Insets;
-import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowInsetsCompat;
+
+import java.util.Locale;
 
 public class SettingsActivity extends AppCompatActivity {
     private SeekBar typingSpeedSeekBar;
@@ -25,6 +23,12 @@ public class SettingsActivity extends AppCompatActivity {
     private TextView statsTotalTokens;
 
     private StatsManager statsManager;
+
+    private TextView statsCostToday;
+    private TextView statsCostMonthly;
+
+    private static final double INPUT_PRICE_PER_MILLION = 0.7;  // $
+    private static final double OUTPUT_PRICE_PER_MILLION = 0.7; // $
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -44,6 +48,8 @@ public class SettingsActivity extends AppCompatActivity {
         statsInputTokens = findViewById(R.id.statsInputTokens);
         statsOutputTokens = findViewById(R.id.statsOutputTokens);
         statsTotalTokens = findViewById(R.id.statsTotalTokens);
+        statsCostToday = findViewById(R.id.statsCostToday);
+        statsCostMonthly = findViewById(R.id.statsCostMonthly);
 
         // Обновляем данные статистики
         updateStatsDisplay();
@@ -93,6 +99,13 @@ public class SettingsActivity extends AppCompatActivity {
         statsInputTokens.setText("Входящие токены: " + stats.getInputTokens());
         statsOutputTokens.setText("Исходящие токены: " + stats.getOutputTokens());
         statsTotalTokens.setText("Всего токенов: " + stats.getTotalTokens());
+
+        double costToday = (stats.getInputTokens() * INPUT_PRICE_PER_MILLION / 1_000_000d)
+                + (stats.getOutputTokens() * OUTPUT_PRICE_PER_MILLION / 1_000_000d);
+        double costMonthly = costToday * 30.0; // грубый прогноз на месяц
+
+        statsCostToday.setText("Оценочная стоимость за сегодня: " + formatUsd(costToday));
+        statsCostMonthly.setText("Прогноз за месяц: " + formatUsd(costMonthly));
     }
 
     private void updateSpeedText(int speedValue) {
@@ -108,5 +121,9 @@ public class SettingsActivity extends AppCompatActivity {
         }
 
         speedValueText.setText(speedValue + " мс (" + speedDesc + ")");
+    }
+
+    private String formatUsd(double value) {
+        return String.format(Locale.US, "%.2f $", value);
     }
 }
