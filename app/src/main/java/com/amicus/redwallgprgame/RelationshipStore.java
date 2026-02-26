@@ -22,5 +22,13 @@ public class RelationshipStore {
         if (characterName == null) return;
         prefs.edit().putInt(KEY_PREFIX + characterName, level).apply();
     }
+
+    public void resetLevel(String characterName) {
+        setLevel(characterName, 0);
+    }
+
+    public void resetAll() {
+        prefs.edit().clear().apply();
+    }
 }
 

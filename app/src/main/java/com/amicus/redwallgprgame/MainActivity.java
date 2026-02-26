@@ -42,6 +42,7 @@ public class MainActivity extends AppCompatActivity {
     private LinearLayout progressContainer;
     private TextView tvProgress;
     Button btnSettings; // Оставляем только кнопку настроек
+    Button btnResetRelationship;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -66,6 +67,7 @@ public class MainActivity extends AppCompatActivity {
         nameTextView = findViewById(R.id.userNameTextView);
         genderTextView = findViewById(R.id.userGenderTextView);
         btnSettings = findViewById(R.id.btnSettings);
+        btnResetRelationship = findViewById(R.id.btnResetRelationship);
         buttonSend = findViewById(R.id.button_send);
 
         // Инициализация прогресс-бара (но мы его скроем)
@@ -131,6 +133,35 @@ public class MainActivity extends AppCompatActivity {
             Intent intent = new Intent(MainActivity.this, SettingsActivity.class);
             startActivity(intent);
         });
+
+        btnResetRelationship.setOnClickListener(v -> showResetRelationshipDialog());
+    }
+
+    private void showResetRelationshipDialog() {
+        if (viewModel.getActiveCharacter() == null) return;
+
+        String characterName = viewModel.getActiveCharacter().getName();
+        new AlertDialog.Builder(this)
+                .setTitle("Сброс отношений")
+                .setMessage("Сбросить отношения с персонажем \"" + characterName + "\" или со всеми персонажами?")
+                .setNegativeButton("Отмена", (d, w) -> d.dismiss())
+                .setNeutralButton("С текущим", (d, w) -> {
+                    viewModel.resetActiveRelationship();
+                    refreshRelationshipUi();
+                    Toast.makeText(this, "Отношения с \"" + characterName + "\" сброшены", Toast.LENGTH_SHORT).show();
+                })
+                .setPositiveButton("Со всеми", (d, w) -> {
+                    viewModel.resetAllRelationships();
+                    refreshRelationshipUi();
+                    Toast.makeText(this, "Отношения со всеми персонажами сброшены", Toast.LENGTH_SHORT).show();
+                })
+                .show();
+    }
+
+    private void refreshRelationshipUi() {
+        if (viewModel.getActiveCharacter() == null) return;
+        relationshipLevelText.setText(viewModel.getActiveCharacter().getName() + " " + viewModel.getActiveCharacter().getRelationshipLevel() + " очков");
+        relationshipStatusText.setText(viewModel.getRelationshipLevelText());
     }
 
     private void checkTimeAndShowDialog() {

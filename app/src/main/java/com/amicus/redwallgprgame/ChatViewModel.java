@@ -234,6 +234,25 @@ public class ChatViewModel extends ViewModel {
         }
     }
 
+    public void resetActiveRelationship() {
+        if (activeCharacter == null) return;
+        activeCharacter.setRelationshipLevel(0);
+        if (relationshipStore != null) {
+            relationshipStore.resetLevel(activeCharacter.getName());
+        }
+        buildSystemMessage();
+    }
+
+    public void resetAllRelationships() {
+        if (relationshipStore != null) {
+            relationshipStore.resetAll();
+        }
+        if (activeCharacter != null) {
+            activeCharacter.setRelationshipLevel(0);
+            buildSystemMessage();
+        }
+    }
+
     // Геттер для активного персонажа
     public Character getActiveCharacter() {
         return activeCharacter;
