@@ -5,6 +5,7 @@ package com.amicus.redwallgprgame;
     private int avatarUrl;
     private String systemMessage;
 
+    //private int relationshipLevel = (int) (Math.random() * 27);
     private int relationshipLevel = 0; // Уровень отношений (начинаем с 0)
 
 
