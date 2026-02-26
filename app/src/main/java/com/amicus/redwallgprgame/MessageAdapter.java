@@ -4,6 +4,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -33,10 +34,26 @@ public class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.MessageV
         Message message = messages.get(position);
         holder.name.setText(message.getName());
         holder.message.setText(message.getMessage());
+
+        boolean isUser = message.getAvatarUrl() == R.drawable.ic_launcher_foreground;
+        if (isUser) {
+            holder.row.setGravity(android.view.Gravity.END);
+            holder.avatar.setVisibility(View.GONE);
+            holder.name.setVisibility(View.GONE);
+            holder.bubble.setBackgroundResource(R.drawable.bg_bubble_user);
+        } else {
+            holder.row.setGravity(android.view.Gravity.START);
+            holder.avatar.setVisibility(View.VISIBLE);
+            holder.name.setVisibility(View.VISIBLE);
+            holder.bubble.setBackgroundResource(R.drawable.bg_bubble_bot);
+        }
+
         // Подгружаем аватарку, например, с помощью Glide или Picasso
-        Glide.with(holder.itemView.getContext())
-                .load(message.getAvatarUrl())
-                .into(holder.avatar);
+        if (!isUser) {
+            Glide.with(holder.itemView.getContext())
+                    .load(message.getAvatarUrl())
+                    .into(holder.avatar);
+        }
     }
 
     @Override
@@ -52,12 +69,16 @@ public class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.MessageV
     static class MessageViewHolder extends RecyclerView.ViewHolder {
         TextView name, message;
         ImageView avatar;
+        LinearLayout row;
+        LinearLayout bubble;
 
         public MessageViewHolder(@NonNull View itemView) {
             super(itemView);
             name = itemView.findViewById(R.id.text_name);
             message = itemView.findViewById(R.id.text_message);
             avatar = itemView.findViewById(R.id.image_avatar);
+            row = itemView.findViewById(R.id.message_row);
+            bubble = itemView.findViewById(R.id.bubble);
         }
 
     }

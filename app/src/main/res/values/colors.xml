@@ -14,4 +14,13 @@
     <color name="textSecondaryLight">#757575</color> <!-- Серый -->
     <color name="textPrimaryDark">#E0E0E0</color> <!-- Белый -->
     <color name="textSecondaryDark">#B0B0B0</color> <!-- Светло-серый -->
+
+    <!-- Chat bubbles (day defaults) -->
+    <color name="chatBubbleUser">#DCF8C6</color>
+    <color name="chatBubbleBot">#F1F3F5</color>
+    <color name="chatAvatarBackground">#E9ECEF</color>
+
+    <!-- Settings stats card (day defaults) -->
+    <color name="settingsStatsCardBackground">#F1F3F5</color>
+    <color name="settingsDivider">#D0D4D9</color>
 </resources>

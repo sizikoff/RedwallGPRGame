@@ -18,7 +18,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:background="#f0f0f0"
+        android:background="@color/settingsStatsCardBackground"
         android:padding="12dp"
         android:layout_marginBottom="16dp">
 
@@ -59,7 +59,7 @@
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:background="#cccccc"
+        android:background="@color/settingsDivider"
         android:layout_marginBottom="16dp" />
 
     <!-- Настройки скорости печатания -->
