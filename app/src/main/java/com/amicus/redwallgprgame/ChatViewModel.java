@@ -16,6 +16,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class ChatViewModel extends ViewModel {
+    // Храним локально больше, но в модель отправляем ограниченный хвост,
+    // чтобы не раздувать токены и стоимость.
+    private static final int MAX_LOCAL_HISTORY_MESSAGES = 200;
+    private static final int MAX_CONTEXT_MESSAGES = 16;
+    private static final int MAX_CONTEXT_CHARS = 1600;
+
     private MutableLiveData<List<Message>> messages = new MutableLiveData<>(new ArrayList<>());
     private final ChatRepository chatRepository = new ChatRepository(ApiClient.create());
     private Character activeCharacter;
@@ -34,10 +40,12 @@ public class ChatViewModel extends ViewModel {
     private int charDelay = 50; // Задержка между символами (мс)
 
     private StatsManager statsManager;
+    private RelationshipStore relationshipStore;
     private final AtomicBoolean streamCompleted = new AtomicBoolean(false);
 
     public void init(Context context) {
         statsManager = new StatsManager(context);
+        relationshipStore = new RelationshipStore(context);
 
         // Загружаем сохраненную скорость печатания
         SharedPreferences prefs = context.getSharedPreferences("app_settings", Context.MODE_PRIVATE);
@@ -77,6 +85,11 @@ public class ChatViewModel extends ViewModel {
         }
 
         if (activeCharacter != null) {
+            if (relationshipStore == null) {
+                relationshipStore = new RelationshipStore(context);
+            }
+            int savedLevel = relationshipStore.getLevel(activeCharacter.getName());
+            activeCharacter.setRelationshipLevel(savedLevel);
             addSystemMessage(activeCharacter.getSystemMessage());
         }
     }
@@ -114,31 +127,22 @@ public class ChatViewModel extends ViewModel {
         currentMessages.add(new Message(activeCharacter.getAvatarUrl(), activeCharacter.getName(), ""));
         messages.setValue(currentMessages);
 
-        String lowerMessage = userMessage.toLowerCase();
-        // Анализируем сообщение пользователя
-        if (lowerMessage.contains("спасибо")) {
-            updateRelationshipLevel(1);// Увеличиваем уровень за доброжелательность
-        } else if (lowerMessage.contains("милая")) {
-            updateRelationshipLevel(21);// Увеличиваем уровень за доброжелательность
-        } else if (lowerMessage.contains("глупая") || lowerMessage.contains("отстань")) {
-            updateRelationshipLevel(-1); // Уменьшаем уровень за грубость
+        // Анализируем сообщение пользователя (дёшево, без AI):
+        // словарь сигналов + защита от фарма + лимит изменения за сообщение.
+        int delta = RelationshipScorer.scoreDelta(userMessage);
+        if (delta != 0) {
+            updateRelationshipLevel(delta);
         }
 
         // Обновляем историю сообщений
         messageHistory.add(new Message(R.drawable.ic_launcher_foreground, userName, userMessage));
         Log.d("Message", "Получено сообщение: " + userMessage);
-        if (messageHistory.size() > 3) {
-            messageHistory.remove(0);
-        }
+        trimLocalHistoryIfNeeded();
 
         // Формируем запрос к ChatGPT
         List<MessageContent> chatMessages = new ArrayList<>();
         chatMessages.add(new MessageContent("system", buildSystemMessage()));
-
-        for (Message message : messageHistory) {
-            String role = message.getName().equals(userName) ? "user" : "assistant";
-            chatMessages.add(new MessageContent(role, message.getMessage()));
-        }
+        chatMessages.addAll(buildContextTail());
 
         // Используем потоковую версию запроса
         sendStreamingRequest(chatMessages, currentMessages.size() - 1);
@@ -197,9 +201,7 @@ public class ChatViewModel extends ViewModel {
                         finalResponse
                 ));
 
-                if (messageHistory.size() > 3) {
-                    messageHistory.remove(0);
-                }
+                trimLocalHistoryIfNeeded();
             }
 
             @Override
@@ -226,6 +228,9 @@ public class ChatViewModel extends ViewModel {
             activeCharacter.updateRelationshipLevel(change);
             buildSystemMessage();
             Log.d("Relationship", "Новый уровень отношений с " + activeCharacter.getName() + ": " + activeCharacter.getRelationshipLevel());
+            if (relationshipStore != null) {
+                relationshipStore.setLevel(activeCharacter.getName(), activeCharacter.getRelationshipLevel());
+            }
         }
     }
 
@@ -270,5 +275,38 @@ public class ChatViewModel extends ViewModel {
         );
         Log.d("SYSTEM_MSG", "Final message: " + updatedSystemMessage);
         return updatedSystemMessage;
+    }
+
+    private void trimLocalHistoryIfNeeded() {
+        while (messageHistory.size() > MAX_LOCAL_HISTORY_MESSAGES) {
+            messageHistory.remove(0);
+        }
+    }
+
+    private List<MessageContent> buildContextTail() {
+        List<MessageContent> tail = new ArrayList<>();
+        if (messageHistory.isEmpty()) return tail;
+
+        int chars = 0;
+        int added = 0;
+
+        // Идём с конца (последние реплики важнее), но вставляем в начало, чтобы сохранить порядок.
+        for (int i = messageHistory.size() - 1; i >= 0; i--) {
+            Message m = messageHistory.get(i);
+            String text = m.getMessage() != null ? m.getMessage() : "";
+            if (text.isEmpty()) continue;
+
+            int nextChars = chars + text.length();
+            if (added > 0 && (added >= MAX_CONTEXT_MESSAGES || nextChars > MAX_CONTEXT_CHARS)) {
+                break;
+            }
+
+            String role = m.getName() != null && m.getName().equals(userName) ? "user" : "assistant";
+            tail.add(0, new MessageContent(role, text));
+            chars = nextChars;
+            added++;
+        }
+
+        return tail;
     }
 }

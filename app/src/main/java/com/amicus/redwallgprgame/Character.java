@@ -45,5 +45,9 @@ package com.amicus.redwallgprgame;
         relationshipLevel = 0;
     }
 
+    public void setRelationshipLevel(int relationshipLevel) {
+        this.relationshipLevel = relationshipLevel;
+    }
+
 }
 
